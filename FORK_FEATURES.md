@@ -229,6 +229,19 @@ Added on 2026-11-26, not yet checked against upstream:
 - **Mute a conversation.** No more notifications for one thread, without touching the sender's other mail.
 - **Quick replies.** Saved reply texts, inserted while composing or sent from a notification.
 - **Free up space.** All attachments sorted by size, and the largest messages, each with Archive and Delete.
+- **Payment-change scam warnings.** A red line on mail saying bank details have changed, or asking for a wire
+  transfer, gift cards or crypto; louder when it also has a Reply-To elsewhere or is the first mail from its sender.
+- **App lock.** Fingerprint or PIN to open the app, or to come back to it after a chosen time.
+- **PDFs opened in the app.** PDF attachments shown with Android's own PDF renderer instead of another app, with their
+  links going through the link check.
+- **Security mail in the summary of the day.** Overnight security alerts and breach notices as lines of their own,
+  next to the sign-in codes.
+- **Packages and summary widgets.** Home screen widgets for the parcels arriving today and for the morning summary.
+- **Automatic newsletter cleanup.** Off by default: newsletters older than a chosen number of days archived on their
+  own, never deleted, with a note of what was archived.
+- **Export to files.** A folder or search results saved as `.eml` files or one `.mbox` file, for a local backup.
+- **Microsoft 365 automatic replies.** Setting the out-of-office reply from the app; needs the "Read and write your
+  mailbox settings" permission added to the Microsoft 365 sign-in, an OAuth change.
 
 ## Screenshots
 
