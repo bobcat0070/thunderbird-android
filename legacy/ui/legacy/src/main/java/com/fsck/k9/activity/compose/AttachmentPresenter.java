@@ -1,6 +1,7 @@
 package com.fsck.k9.activity.compose;
 
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -493,7 +494,7 @@ public class AttachmentPresenter {
 
         switch (waitingFor) {
             case SEND: {
-                attachmentMvpView.performSendAfterChecks();
+                attachmentMvpView.checkLoadedMessageThenSend();
                 break;
             }
             case SAVE: {
@@ -536,6 +537,20 @@ public class AttachmentPresenter {
         listener.onAttachmentRemoved();
     }
 
+    /**
+     * Puts a changed copy in place of a photo. A photo that was removed in the meantime stays removed.
+     */
+    public void replacePhoto(Uri uri, File file, String name) {
+        Attachment attachment = attachments.get(uri);
+        if (attachment == null || attachment.getState() != LoadingState.COMPLETE) {
+            return;
+        }
+
+        Attachment changed = attachment.deriveWithChangedPhoto(file.getAbsolutePath(), name, file.length());
+        attachments.put(uri, changed);
+        attachmentMvpView.updateAttachmentView(changed);
+    }
+
     public void onActivityResult(int resultCode, int requestCode, Intent data) {
         if (requestCode != REQUEST_CODE_ATTACHMENT_URI) {
             throw new AssertionError("onActivityResult must only be called for our request code");
@@ -572,7 +587,7 @@ public class AttachmentPresenter {
         void updateAttachmentView(Attachment attachment);
 
         // TODO these should not really be here :\
-        void performSendAfterChecks();
+        void checkLoadedMessageThenSend();
         void performSaveAfterChecks();
 
         void showMissingAttachmentsPartialMessageWarning();

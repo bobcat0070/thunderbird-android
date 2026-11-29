@@ -83,6 +83,7 @@ import com.fsck.k9.activity.compose.AttachmentReminder;
 import com.fsck.k9.activity.compose.AttachmentPresenter.AttachmentMvpView;
 import com.fsck.k9.activity.compose.AttachmentPresenter.WaitingAction;
 import app.k9mail.core.android.common.camera.CameraCaptureHandler;
+import com.fsck.k9.activity.compose.BccConfirmation;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus.SendErrorState;
 import com.fsck.k9.activity.compose.IdentityAdapter;
@@ -91,12 +92,15 @@ import com.fsck.k9.activity.compose.MessageImportanceChoice;
 import com.fsck.k9.activity.compose.PgpEnabledErrorDialog.OnOpenPgpDisableListener;
 import com.fsck.k9.activity.compose.PgpInlineDialog.OnOpenPgpInlineChangeListener;
 import com.fsck.k9.activity.compose.PgpSignOnlyDialog.OnOpenPgpSignOnlyChangeListener;
+import com.fsck.k9.activity.compose.RecipientConfirmation;
 import com.fsck.k9.activity.compose.RecipientMvpView;
 import com.fsck.k9.activity.compose.RecipientPresenter;
 import com.fsck.k9.activity.compose.ReplyToConfirmation;
 import com.fsck.k9.activity.compose.ReplyToPresenter;
 import com.fsck.k9.activity.compose.ReplyToView;
 import com.fsck.k9.activity.compose.SaveMessageTask;
+import com.fsck.k9.activity.compose.photo.PhotoConfirmation;
+import com.fsck.k9.activity.compose.photo.PreparedPhoto;
 import com.fsck.k9.activity.misc.Attachment;
 import com.fsck.k9.autocrypt.AutocryptDraftStateHeaderParser;
 import app.k9mail.legacy.message.controller.MessageReference;
@@ -116,6 +120,7 @@ import com.fsck.k9.helper.SimpleTextWatcher;
 import com.fsck.k9.helper.Utility;
 import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.common.mail.Flag;
+import com.fsck.k9.mail.Address;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Message.RecipientType;
 import com.fsck.k9.mail.MessageImportance;
@@ -220,6 +225,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     private static final String FRAGMENT_WAITING_FOR_ATTACHMENT = "waitingForAttachment";
     private static final String FRAGMENT_ENCRYPTING_MESSAGE = "encryptingMessage";
+    private static final String FRAGMENT_PREPARING_PHOTOS = "preparingPhotos";
 
     private static final int MSG_PROGRESS_ON = 1;
     private static final int MSG_PROGRESS_OFF = 2;
@@ -327,6 +333,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private boolean navigateUp;
 
     private boolean sendMessageHasBeenTriggered = false;
+    /**
+     * Whether the recipients or photos are being looked at before the message is sent, so that pressing Send again
+     * meanwhile does not start over.
+     */
+    private boolean isCheckingBeforeSending = false;
     private boolean ignoreSentFolderNotAssigned = false;
 
     @Override
@@ -475,6 +486,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
              * This data gets used in onCreate, so grab it here instead of onRestoreInstanceState
              */
             relatedMessageProcessed = savedInstanceState.getBoolean(STATE_KEY_SOURCE_MESSAGE_PROCED, false);
+
+            // Nothing waits for the photos anymore once the activity that was preparing them is gone.
+            dismissProgressIndicator(FRAGMENT_PREPARING_PHOTOS);
         }
 
         IntentData intentData = indentDataMapper.initFromIntent(intent);
@@ -905,12 +919,100 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        checkLoadedMessageThenSend();
+    }
+
+    /**
+     * Asks about what may have been overlooked, one thing after another, once all attachments are loaded.
+     */
+    private void checkLoadedMessageThenSend() {
+        if (isCheckingBeforeSending || sendMessageHasBeenTriggered) {
+            return;
+        }
+
         if (looksLikeForgottenAttachment()) {
             showDialog(DIALOG_FORGOTTEN_ATTACHMENT);
             return;
         }
 
-        performSendAfterChecks();
+        checkRecipientsThenSend();
+    }
+
+    private void checkRecipientsThenSend() {
+        if (!generalSettingsManager.getConfig().getInteraction().isRecipientCheckEnabled()) {
+            checkPhotosThenSend();
+            return;
+        }
+
+        List<Address> recipients = new ArrayList<>(recipientPresenter.getToAddresses());
+        recipients.addAll(recipientPresenter.getCcAddresses());
+        recipients.addAll(recipientPresenter.getBccAddresses());
+
+        isCheckingBeforeSending = true;
+        RecipientConfirmation.check(this, recipients, new RecipientConfirmation.Callback() {
+            @Override
+            public void onRecipientsConfirmed() {
+                isCheckingBeforeSending = false;
+                checkPhotosThenSend();
+            }
+
+            @Override
+            public void onCorrect(@NonNull Map<String, String> corrections) {
+                isCheckingBeforeSending = false;
+                recipientPresenter.correctRecipients(corrections);
+                changesMadeSinceLastSave = true;
+            }
+
+            @Override
+            public void onCancelled() {
+                isCheckingBeforeSending = false;
+            }
+        });
+    }
+
+    private void checkPhotosThenSend() {
+        if (!generalSettingsManager.getConfig().getInteraction().isPhotoCheckEnabled()) {
+            performSendAfterChecks();
+            return;
+        }
+
+        // A forwarded message goes on as it came.
+        List<Attachment> allAttachments = attachmentPresenter.createAttachmentList();
+        List<Attachment> attachments = new ArrayList<>();
+        for (Attachment attachment : allAttachments) {
+            if (!attachment.isInternalAttachment() || action == Action.EDIT_DRAFT) {
+                attachments.add(attachment);
+            }
+        }
+
+        if (attachments.isEmpty()) {
+            performSendAfterChecks();
+            return;
+        }
+
+        isCheckingBeforeSending = true;
+        PhotoConfirmation.check(this, attachments, allAttachments, new PhotoConfirmation.Callback() {
+            @Override
+            public void onPhotosReady(@NonNull List<PreparedPhoto> photos) {
+                isCheckingBeforeSending = false;
+                dismissProgressIndicator(FRAGMENT_PREPARING_PHOTOS);
+                for (PreparedPhoto photo : photos) {
+                    attachmentPresenter.replacePhoto(photo.uri, photo.file, photo.name);
+                }
+                performSendAfterChecks();
+            }
+
+            @Override
+            public void onPreparing() {
+                showProgressIndicator(FRAGMENT_PREPARING_PHOTOS, R.string.compose_photos_preparing);
+            }
+
+            @Override
+            public void onCancelled() {
+                isCheckingBeforeSending = false;
+                dismissProgressIndicator(FRAGMENT_PREPARING_PHOTOS);
+            }
+        });
     }
 
     /**
@@ -998,22 +1100,30 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        showProgressIndicator(FRAGMENT_ENCRYPTING_MESSAGE, R.string.message_compose_encrypting_message);
+    }
+
+    private void showProgressIndicator(String tag, @StringRes int message) {
         FragmentManager fragmentManager = getSupportFragmentManager();
-        if (fragmentManager.findFragmentByTag(FRAGMENT_ENCRYPTING_MESSAGE) != null) {
+        if (fragmentManager.isStateSaved() || fragmentManager.findFragmentByTag(tag) != null) {
             return;
         }
 
         ProgressDialogFragment fragment = ProgressDialogFragment.Companion.newInstance(
                 getString(R.string.fetching_attachment_dialog_title_send),
-                getString(R.string.message_compose_encrypting_message));
+                getString(message));
         fragment.setCancelable(false);
-        fragment.show(fragmentManager, FRAGMENT_ENCRYPTING_MESSAGE);
+        fragment.show(fragmentManager, tag);
     }
 
     private void dismissEncryptedMessageProgressIndicator() {
-        Fragment fragment = getSupportFragmentManager().findFragmentByTag(FRAGMENT_ENCRYPTING_MESSAGE);
+        dismissProgressIndicator(FRAGMENT_ENCRYPTING_MESSAGE);
+    }
+
+    private void dismissProgressIndicator(String tag) {
+        Fragment fragment = getSupportFragmentManager().findFragmentByTag(tag);
         if (fragment instanceof ProgressDialogFragment) {
-            ((ProgressDialogFragment) fragment).dismiss();
+            ((ProgressDialogFragment) fragment).dismissAllowingStateLoss();
         }
     }
 
@@ -1543,7 +1653,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                         .setPositiveButton(R.string.attachment_reminder_attach,
                                 (dialog, which) -> attachmentPresenter.onClickAddAttachment(recipientPresenter))
                         .setNegativeButton(R.string.attachment_reminder_send_anyway,
-                                (dialog, which) -> performSendAfterChecks())
+                                (dialog, which) -> checkRecipientsThenSend())
                         .create();
             }
         }
@@ -1632,6 +1742,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         boolean isReplyAll = action == Action.REPLY_ALL;
         recipientPresenter.initFromReplyToMessage(message, isReplyAll);
         ReplyToConfirmation.check(this, message, account, recipientPresenter::replyToSenderInstead);
+        if (isReplyAll) {
+            BccConfirmation.check(this, message, () -> recipientPresenter.replyToSenderOnly(message));
+        }
 
         if (message.getMessageId() != null && message.getMessageId().length() > 0) {
             repliedToMessageId = message.getMessageId();
@@ -2286,8 +2399,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
 
         @Override
-        public void performSendAfterChecks() {
-            MessageCompose.this.performSendAfterChecks();
+        public void checkLoadedMessageThenSend() {
+            MessageCompose.this.checkLoadedMessageThenSend();
         }
 
         @Override

@@ -129,8 +129,17 @@ class DefaultInteractionSettingsPreferenceManager(
             InteractionSettingKey.SecurityAlertsEnabled.value,
             INTERACTION_SETTINGS_DEFAULT_SECURITY_ALERTS_ENABLED,
         ),
+        isRecipientCheckEnabled = storage.getBoolean(
+            InteractionSettingKey.RecipientCheckEnabled.value,
+            INTERACTION_SETTINGS_DEFAULT_RECIPIENT_CHECK_ENABLED,
+        ),
+        isPhotoCheckEnabled = storage.getBoolean(
+            InteractionSettingKey.PhotoCheckEnabled.value,
+            INTERACTION_SETTINGS_DEFAULT_PHOTO_CHECK_ENABLED,
+        ),
     )
 
+    @Suppress("LongMethod")
     private fun writeConfig(config: InteractionSettings) {
         logger.debug(TAG) { "writeConfig() called with: config = $config" }
         scope.launch(ioDispatcher) {
@@ -182,6 +191,11 @@ class DefaultInteractionSettingsPreferenceManager(
                     InteractionSettingKey.SecurityAlertsEnabled.value,
                     config.isSecurityAlertsEnabled,
                 )
+                storageEditor.putBoolean(
+                    InteractionSettingKey.RecipientCheckEnabled.value,
+                    config.isRecipientCheckEnabled,
+                )
+                storageEditor.putBoolean(InteractionSettingKey.PhotoCheckEnabled.value, config.isPhotoCheckEnabled)
                 storageEditor.commit().also { commited ->
                     logger.verbose(TAG) { "writeConfig: storageEditor.commit() resulted in: $commited" }
                 }

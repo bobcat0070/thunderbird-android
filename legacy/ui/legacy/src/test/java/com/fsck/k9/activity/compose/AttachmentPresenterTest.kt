@@ -26,6 +26,7 @@ import com.fsck.k9.mailstore.AttachmentResolver
 import com.fsck.k9.mailstore.AttachmentViewInfo
 import com.fsck.k9.mailstore.LocalBodyPart
 import com.fsck.k9.mailstore.MessageViewInfo
+import java.io.File
 import java.util.function.Supplier
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Before
@@ -597,6 +598,38 @@ class AttachmentPresenterTest : K9RobolectricTest() {
         return AttachmentViewInfo(MIME_TYPE, name, SIZE, uri, true, localBodyPart, false)
     }
 
+    @Test
+    fun `a changed photo should take the place of the original`() {
+        val view = FakeAttachmentMvpView()
+        val testSubject = createPresenter(view)
+        mockLoaderManager({ testSubject.attachments.get(0) as Attachment })
+        testSubject.loadAllAvailableAttachments(messageViewInfoWith(availableAttachment("photo.heic")))
+        val file = File.createTempFile("photo", null).apply {
+            deleteOnExit()
+            writeText("smaller")
+        }
+
+        testSubject.replacePhoto(URI, file, "photo.jpg")
+
+        val attachment = testSubject.attachments.single()
+        assertThat(attachment.fileName).isEqualTo(file.absolutePath)
+        assertThat(attachment.name).isEqualTo("photo.jpg")
+        assertThat(attachment.contentType).isEqualTo("image/jpeg")
+        assertThat(attachment.size).isEqualTo(7L)
+        assertThat(view.updatedAttachment?.name).isEqualTo("photo.jpg")
+    }
+
+    @Test
+    fun `a photo that was removed meanwhile should stay removed`() {
+        val view = FakeAttachmentMvpView()
+        val testSubject = createPresenter(view)
+
+        testSubject.replacePhoto(URI, File("gone.jpg"), "gone.jpg")
+
+        assertThat(testSubject.attachments).isEmpty()
+        assertThat(view.updatedAttachment).isNull()
+    }
+
     private fun createPresenter(view: AttachmentMvpView): AttachmentPresenter {
         return AttachmentPresenter(
             ApplicationProvider.getApplicationContext(),
@@ -657,6 +690,7 @@ private class FakeAttachmentMvpView : AttachmentMvpView {
     var waitingDialogAction: WaitingAction? = null
     var dismissWaitingDialogCount = 0
     var performSendCount = 0
+    var updatedAttachment: Attachment? = null
 
     override fun showWaitingForAttachmentDialog(waitingAction: WaitingAction?) {
         waitingDialogAction = waitingAction
@@ -669,9 +703,11 @@ private class FakeAttachmentMvpView : AttachmentMvpView {
     override fun showPickAttachmentDialog(requestCode: Int) = Unit
     override fun addAttachmentView(attachment: Attachment?) = Unit
     override fun removeAttachmentView(attachment: Attachment?) = Unit
-    override fun updateAttachmentView(attachment: Attachment?) = Unit
+    override fun updateAttachmentView(attachment: Attachment?) {
+        updatedAttachment = attachment
+    }
 
-    override fun performSendAfterChecks() {
+    override fun checkLoadedMessageThenSend() {
         performSendCount++
     }
 

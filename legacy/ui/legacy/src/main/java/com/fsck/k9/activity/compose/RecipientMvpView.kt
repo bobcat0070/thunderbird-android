@@ -242,19 +242,28 @@ class RecipientMvpView(private val activity: MessageCompose) : View.OnFocusChang
     }
 
     /**
-     * Removes the To recipients with any of [addresses], compared without regard to case.
+     * Removes the recipients of one type with any of [addresses], compared without regard to case.
      */
-    fun silentlyRemoveToAddresses(addresses: Collection<String>) {
+    fun silentlyRemoveAddresses(recipientType: RecipientType, addresses: Collection<String>) {
         if (addresses.isEmpty()) return
 
+        val view = when (recipientType) {
+            RecipientType.TO -> toView
+            RecipientType.CC -> ccView
+            RecipientType.BCC -> bccView
+            else -> throw AssertionError("Unsupported type: $recipientType")
+        }
         val addressesToRemove = addresses.mapTo(mutableSetOf()) { it.lowercase() }
-        removeAllTextChangedListeners(toView)
-        for (recipient in toRecipients.toList()) {
+        removeAllTextChangedListeners(view)
+        // A collapsed field would go on showing only how many recipients it holds, even when one is left.
+        view.performCollapse(true)
+        for (recipient in view.objects.toList()) {
             if (recipient.address.address?.lowercase() in addressesToRemove) {
-                toView.removeObjectSync(recipient)
+                view.removeObjectSync(recipient)
             }
         }
-        addAllTextChangedListeners(toView)
+        view.performCollapse(view.isFocused)
+        addAllTextChangedListeners(view)
     }
 
     fun setCcVisibility(visible: Boolean) {

@@ -38,7 +38,7 @@ class GeneralSettingsDataStore(
 
     private var skipSaveSettings = false
 
-    @Suppress("CyclomaticComplexMethod")
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     override fun getBoolean(key: String, defValue: Boolean): Boolean {
         val config = generalSettingsManager.getConfig()
         val coreSettings = config.display.coreSettings
@@ -94,6 +94,8 @@ class GeneralSettingsDataStore(
             "trips_enabled" -> interactionSettings.isTripsEnabled
             "today_summary_enabled" -> interactionSettings.isTodaySummaryEnabled
             "security_alerts_enabled" -> interactionSettings.isSecurityAlertsEnabled
+            "recipient_check_enabled" -> interactionSettings.isRecipientCheckEnabled
+            "photo_check_enabled" -> interactionSettings.isPhotoCheckEnabled
             "domain_blocklist_threats" -> config.domainBlocklist.isThreatListEnabled
             "enable_telemetry" -> K9.isTelemetryEnabled
             else -> defValue
@@ -163,6 +165,8 @@ class GeneralSettingsDataStore(
             "trips_enabled" -> updateInteractionSettings { it.copy(isTripsEnabled = value) }
             "today_summary_enabled" -> updateInteractionSettings { it.copy(isTodaySummaryEnabled = value) }
             "security_alerts_enabled" -> updateInteractionSettings { it.copy(isSecurityAlertsEnabled = value) }
+            "recipient_check_enabled" -> updateInteractionSettings { it.copy(isRecipientCheckEnabled = value) }
+            "photo_check_enabled" -> updateInteractionSettings { it.copy(isPhotoCheckEnabled = value) }
             "domain_blocklist_threats" -> updateDomainBlocklistSettings { it.copy(isThreatListEnabled = value) }
             "enable_telemetry" -> setTelemetryEnabled(value)
             else -> return

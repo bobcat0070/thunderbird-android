@@ -460,6 +460,10 @@
     <string name="general_settings_link_check_summary">Show where a link goes, with the option to open it without its tracking. Links that name a different site than they open are always warned about.</string>
     <string name="general_settings_attachment_reminder_title">Warn about forgotten attachments</string>
     <string name="general_settings_attachment_reminder_summary">Ask before sending a message that mentions an attachment but has none</string>
+    <string name="general_settings_recipient_check_title">Check addresses before sending</string>
+    <string name="general_settings_recipient_check_summary">Ask about an address that looks mistyped, such as gmial.com or one letter off someone you write to</string>
+    <string name="general_settings_photo_check_title">Check photos before sending</string>
+    <string name="general_settings_photo_check_summary">Offer to remove where photos were taken, and to make large ones smaller or fit a limit</string>
     <string name="general_settings_packages_title">Packages</string>
     <string name="general_settings_packages_summary">Gather parcels from the tracking numbers in your shipping mail, in the drawer under Packages</string>
     <string name="general_settings_carrier_accounts_title">Carrier tracking accounts</string>
@@ -817,6 +821,39 @@
     <string name="compose_reply_to_elsewhere_message">This message is from <xliff:g id="sender" example="billing@supplier.example">%1$s</xliff:g>, but asks for replies to go to <xliff:g id="reply_to" example="billing@freemail.example">%2$s</xliff:g>. Forged invoices and payment requests do this to get the answer.</string>
     <string name="compose_reply_to_elsewhere_keep">Keep reply address</string>
     <string name="compose_reply_to_elsewhere_sender">Reply to sender</string>
+    <string name="compose_bcc_title">You may have been Bcc\'d</string>
+    <string name="compose_bcc_message">None of your addresses is in To or Cc. Replying to all shows everyone there that you got this message.</string>
+    <string name="compose_bcc_message_one_recipient">This message is addressed to <xliff:g id="address" example="team@work.example">%1$s</xliff:g>, and none of your addresses is in To or Cc. Replying to all shows everyone there that you got it.</string>
+    <string name="compose_bcc_reply_to_sender">Reply to sender</string>
+    <string name="compose_bcc_reply_to_all">Reply to all</string>
+    <string name="compose_bcc_reaches_me">That address reaches me</string>
+    <plurals name="compose_recipient_check_title">
+        <item quantity="one">Is this address right?</item>
+        <item quantity="other">Are these addresses right?</item>
+    </plurals>
+    <string name="compose_recipient_check_message">You have not written to <xliff:g id="address" example="alex@gmial.com">%1$s</xliff:g> before. Did you mean <xliff:g id="likely_address" example="alex@gmail.com">%2$s</xliff:g>?</string>
+    <string name="compose_recipient_check_correct">Correct it</string>
+    <string name="compose_recipient_check_send_anyway">Send anyway</string>
+    <string name="compose_photos_title">Before sending your photos</string>
+    <plurals name="compose_photos_remove_location">
+        <item quantity="one">Remove where it was taken (<xliff:g id="count" example="1">%1$d</xliff:g> photo)</item>
+        <item quantity="other">Remove where they were taken (<xliff:g id="count" example="3">%1$d</xliff:g> photos)</item>
+    </plurals>
+    <string name="compose_photos_size">Photo size</string>
+    <string name="compose_photos_size_original">Original, <xliff:g id="size" example="14 MB">%1$s</xliff:g></string>
+    <string name="compose_photos_size_large">Large (<xliff:g id="pixels" example="2048">%1$d</xliff:g> px), about <xliff:g id="size" example="3.1 MB">%2$s</xliff:g></string>
+    <string name="compose_photos_size_medium">Medium (<xliff:g id="pixels" example="1280">%1$d</xliff:g> px), about <xliff:g id="size" example="1.2 MB">%2$s</xliff:g></string>
+    <string name="compose_photos_size_small">Small (<xliff:g id="pixels" example="800">%1$d</xliff:g> px), about <xliff:g id="size" example="480 kB">%2$s</xliff:g></string>
+    <string name="compose_photos_size_limit">Fit all attachments under a limit</string>
+    <string name="compose_photos_limit">Limit in MB</string>
+    <string name="compose_photos_limit_hint">Mail servers count about a third more than the size of the files.</string>
+    <string name="compose_photos_limit_invalid">Enter a number above 0</string>
+    <string name="compose_photos_too_large_message">Even with photos of <xliff:g id="pixels" example="800">%1$d</xliff:g> pixels, the attachments come to <xliff:g id="size" example="12 MB">%2$s</xliff:g>. Remove some, or raise the limit.</string>
+    <string name="compose_photos_send">Send</string>
+    <string name="compose_photos_back">Back</string>
+    <string name="compose_photos_preparing">Preparing photos…</string>
+    <string name="compose_photos_failed_title">Not sent</string>
+    <string name="compose_photos_failed_message">A photo could not be changed, so the message was not sent. Send again and leave the photos as they are, or remove the photo.</string>
     <string name="notification_possible_impersonation">Possible impersonation</string>
     <string name="notification_sender_on_threat_list">Sender is on a threat blocklist</string>
     <string name="notification_security_alert_sign_in">Security alert: sign-in to your account</string>

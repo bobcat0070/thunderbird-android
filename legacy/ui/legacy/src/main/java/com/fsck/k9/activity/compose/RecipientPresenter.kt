@@ -181,11 +181,61 @@ class RecipientPresenter(
      * Addresses the reply to the sender rather than to the addresses the message asked replies to go to.
      */
     fun replyToSenderInstead(replyToAddresses: List<String>, senderAddresses: Array<Address>) {
-        recipientMvpView.silentlyRemoveToAddresses(replyToAddresses)
+        recipientMvpView.silentlyRemoveAddresses(RecipientType.TO, replyToAddresses)
 
         val present = recipientMvpView.toAddresses.mapNotNullTo(mutableSetOf()) { it.address?.lowercase() }
         val missing = senderAddresses.filter { it.address?.lowercase() !in present }
         if (missing.isNotEmpty()) addToAddresses(*missing.toTypedArray())
+    }
+
+    /**
+     * Takes everyone out of a reply to all but those a plain reply would go to.
+     */
+    fun replyToSenderOnly(message: Message) {
+        val kept = replyToParser.getRecipientsToReplyTo(message, account).to
+            .mapTo(mutableSetOf()) { it.address.lowercase() }
+
+        for (recipientType in listOf(RecipientType.TO, RecipientType.CC)) {
+            val others = addressesOf(recipientType).map { it.address }.filter { it.lowercase() !in kept }
+            recipientMvpView.silentlyRemoveAddresses(recipientType, others)
+        }
+    }
+
+    /**
+     * Replaces mistyped addresses where they are.
+     *
+     * @param corrections what to replace each address with, by the address in lower case.
+     */
+    fun correctRecipients(corrections: Map<String, String>) {
+        for (recipientType in listOf(RecipientType.TO, RecipientType.CC, RecipientType.BCC)) {
+            val addresses = addressesOf(recipientType)
+            val mistyped = addresses.filter { it.address.lowercase() in corrections }
+            if (mistyped.isEmpty()) continue
+
+            val present = addresses.mapTo(mutableSetOf()) { it.address.lowercase() }
+            val corrected = mistyped
+                .map { Address(corrections.getValue(it.address.lowercase()), it.personal) }
+                .filter { it.address.lowercase() !in present }
+
+            // Shows every address in the field, the corrected one included.
+            requestFocusOnField(recipientType)
+            recipientMvpView.silentlyRemoveAddresses(recipientType, mistyped.map { it.address })
+            if (corrected.isNotEmpty()) addRecipientsFromAddresses(recipientType, *corrected.toTypedArray())
+        }
+    }
+
+    private fun requestFocusOnField(recipientType: RecipientType) = when (recipientType) {
+        RecipientType.TO -> recipientMvpView.requestFocusOnToField()
+        RecipientType.CC -> recipientMvpView.requestFocusOnCcField()
+        RecipientType.BCC -> recipientMvpView.requestFocusOnBccField()
+        else -> throw AssertionError("Unsupported type: $recipientType")
+    }
+
+    private fun addressesOf(recipientType: RecipientType): List<Address> = when (recipientType) {
+        RecipientType.TO -> toAddresses
+        RecipientType.CC -> ccAddresses
+        RecipientType.BCC -> bccAddresses
+        else -> throw AssertionError("Unsupported type: $recipientType")
     }
 
     fun initFromTrustIdAction(trustId: String?) {

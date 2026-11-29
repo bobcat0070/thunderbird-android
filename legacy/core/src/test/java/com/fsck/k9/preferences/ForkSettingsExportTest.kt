@@ -205,6 +205,8 @@ class ForkSettingsExportTest : K9RobolectricTest() {
             "packagesEnabled" to "false",
             "tripsEnabled" to "false",
             "securityAlertsEnabled" to "false",
+            "recipientCheckEnabled" to "false",
+            "photoCheckEnabled" to "false",
             VIEW_CATEGORY_GROUPING_KEY to "unified_sent=GROUPED",
             "notifyPersonal" to "false",
             "notifyNotifications" to "false",

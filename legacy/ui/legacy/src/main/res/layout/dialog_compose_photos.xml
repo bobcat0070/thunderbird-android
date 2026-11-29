@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    >
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp"
+        >
+
+        <com.google.android.material.checkbox.MaterialCheckBox
+            android:id="@+id/photos_remove_location"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="Remove where they were taken (2 photos)"
+            />
+
+        <LinearLayout
+            android:id="@+id/photos_size_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            >
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/compose_photos_size"
+                android:textAppearance="?attr/textAppearanceTitleSmall"
+                />
+
+            <RadioGroup
+                android:id="@+id/photos_sizes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:checkedButton="@id/photos_size_original"
+                >
+
+                <RadioButton
+                    android:id="@+id/photos_size_original"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    tools:text="Original, 14 MB"
+                    />
+
+                <RadioButton
+                    android:id="@+id/photos_size_large"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    tools:text="Large (2048 px), about 3.1 MB"
+                    />
+
+                <RadioButton
+                    android:id="@+id/photos_size_medium"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    tools:text="Medium (1280 px), about 1.2 MB"
+                    />
+
+                <RadioButton
+                    android:id="@+id/photos_size_small"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    tools:text="Small (800 px), about 480 kB"
+                    />
+
+                <RadioButton
+                    android:id="@+id/photos_size_limit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:text="@string/compose_photos_size_limit"
+                    />
+
+            </RadioGroup>
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/photos_limit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:hint="@string/compose_photos_limit"
+                android:visibility="gone"
+                tools:visibility="visible"
+                >
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    />
+
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/photos_limit_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:layout_marginTop="4dp"
+                android:text="@string/compose_photos_limit_hint"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="gone"
+                tools:visibility="visible"
+                />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+</androidx.core.widget.NestedScrollView>

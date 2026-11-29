@@ -52,6 +52,16 @@ const val INTERACTION_SETTINGS_DEFAULT_TODAY_SUMMARY_TIME = "07:30"
  */
 const val INTERACTION_SETTINGS_DEFAULT_SECURITY_ALERTS_ENABLED = true
 
+/**
+ * Whether sending asks about an address that looks mistyped.
+ */
+const val INTERACTION_SETTINGS_DEFAULT_RECIPIENT_CHECK_ENABLED = true
+
+/**
+ * Whether sending asks about photos that say where they were taken or are larger than a screen needs.
+ */
+const val INTERACTION_SETTINGS_DEFAULT_PHOTO_CHECK_ENABLED = true
+
 data class InteractionSettings(
     val useVolumeKeysForNavigation: Boolean = INTERACTION_SETTINGS_DEFAULT_USE_VOLUME_KEYS_NAVIGATION,
     val messageViewPostRemoveNavigation: String = INTERACTION_SETTINGS_DEFAULT_MESSAGE_VIEW_POST_REMOVE_NAVIGATION,
@@ -73,6 +83,8 @@ data class InteractionSettings(
     /** When the summary of the day is shown, as "HH:mm" in the phone's time zone. */
     val todaySummaryTime: String = INTERACTION_SETTINGS_DEFAULT_TODAY_SUMMARY_TIME,
     val isSecurityAlertsEnabled: Boolean = INTERACTION_SETTINGS_DEFAULT_SECURITY_ALERTS_ENABLED,
+    val isRecipientCheckEnabled: Boolean = INTERACTION_SETTINGS_DEFAULT_RECIPIENT_CHECK_ENABLED,
+    val isPhotoCheckEnabled: Boolean = INTERACTION_SETTINGS_DEFAULT_PHOTO_CHECK_ENABLED,
 )
 
 /**

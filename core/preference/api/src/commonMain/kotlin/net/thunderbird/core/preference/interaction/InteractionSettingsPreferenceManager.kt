@@ -23,6 +23,8 @@ enum class InteractionSettingKey(val value: String) {
     TodaySummaryEnabled("todaySummaryEnabled"),
     TodaySummaryTime("todaySummaryTime"),
     SecurityAlertsEnabled("securityAlertsEnabled"),
+    RecipientCheckEnabled("recipientCheckEnabled"),
+    PhotoCheckEnabled("photoCheckEnabled"),
 }
 
 interface InteractionSettingsPreferenceManager : PreferenceManager<InteractionSettings>

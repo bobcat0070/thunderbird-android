@@ -59,6 +59,8 @@ import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_TRIPS_ENABLED;
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_TODAY_SUMMARY_ENABLED;
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_TODAY_SUMMARY_TIME;
+import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_PHOTO_CHECK_ENABLED;
+import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_RECIPIENT_CHECK_ENABLED;
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_SECURITY_ALERTS_ENABLED;
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_LINK_CHECK_ENABLED;
 import static net.thunderbird.core.preference.interaction.InteractionSettingsKt.INTERACTION_SETTINGS_DEFAULT_UNDO_SEND_DELAY_SECONDS;
@@ -487,6 +489,12 @@ class GeneralSettingsDescriptions {
         ));
         s.put("securityAlertsEnabled", Settings.versions(
             new V(123, new BooleanSetting(INTERACTION_SETTINGS_DEFAULT_SECURITY_ALERTS_ENABLED))
+        ));
+        s.put("recipientCheckEnabled", Settings.versions(
+            new V(124, new BooleanSetting(INTERACTION_SETTINGS_DEFAULT_RECIPIENT_CHECK_ENABLED))
+        ));
+        s.put("photoCheckEnabled", Settings.versions(
+            new V(124, new BooleanSetting(INTERACTION_SETTINGS_DEFAULT_PHOTO_CHECK_ENABLED))
         ));
         // Kept in the Packages and Trips stores; see ExternalGlobalSettings.
         s.put(PARCELS_MARKED_DELIVERED_KEY, Settings.versions(

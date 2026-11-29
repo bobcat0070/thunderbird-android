@@ -131,6 +131,27 @@ class Attachment(
         )
     }
 
+    /**
+     * @param name what the changed content is called; it is always a JPEG.
+     */
+    fun deriveWithChangedPhoto(absolutePath: String, name: String?, size: Long): Attachment {
+        check(state == LoadingState.COMPLETE) {
+            "deriveWithChangedPhoto can only be called on a COMPLETE attachment!"
+        }
+
+        return Attachment(
+            uri = uri,
+            state = LoadingState.COMPLETE,
+            loaderId = loaderId,
+            contentType = "image/jpeg",
+            allowMessageType = allowMessageType,
+            name = name,
+            size = size,
+            fileName = absolutePath,
+            isInternalAttachment = isInternalAttachment,
+        )
+    }
+
     // === Parcelable ===
     override fun describeContents(): Int = 0
 

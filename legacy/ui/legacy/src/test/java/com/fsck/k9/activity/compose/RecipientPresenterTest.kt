@@ -36,6 +36,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.refEq
 import org.mockito.kotlin.stubbing
 import org.openintents.openpgp.OpenPgpApiManager
@@ -115,6 +116,37 @@ class RecipientPresenterTest : K9RobolectricTest() {
 
         verify(recipientMvpView).addRecipients(eq(RecipientType.TO), eq(Recipient(TO_ADDRESS)))
         verify(recipientMvpView).addRecipients(eq(RecipientType.CC), eq(Recipient(CC_ADDRESS)))
+    }
+
+    @Test
+    fun `replying to the sender only should take out everyone a plain reply would not go to`() {
+        val message = mock<Message>()
+        stubbing(replyToParser) {
+            on { getRecipientsToReplyTo(message, account) } doReturn ReplyToAddresses(arrayOf(TO_ADDRESS))
+        }
+        stubbing(recipientMvpView) {
+            on { toAddresses } doReturn listOf(Address("To@domain.example"), Address("other@domain.example"))
+            on { ccAddresses } doReturn listOf(CC_ADDRESS)
+        }
+
+        recipientPresenter.replyToSenderOnly(message)
+
+        verify(recipientMvpView).silentlyRemoveAddresses(RecipientType.TO, listOf("other@domain.example"))
+        verify(recipientMvpView).silentlyRemoveAddresses(RecipientType.CC, listOf("cc@domain.example"))
+    }
+
+    @Test
+    fun `correcting an address should take out the mistyped one where it is`() {
+        stubbing(recipientMvpView) {
+            on { toAddresses } doReturn listOf(TO_ADDRESS)
+            on { ccAddresses } doReturn listOf(Address("Alex@gmial.com"))
+            on { bccAddresses } doReturn emptyList()
+        }
+
+        recipientPresenter.correctRecipients(mapOf("alex@gmial.com" to "alex@gmail.com"))
+
+        verify(recipientMvpView).silentlyRemoveAddresses(RecipientType.CC, listOf("Alex@gmial.com"))
+        verify(recipientMvpView, never()).silentlyRemoveAddresses(eq(RecipientType.TO) ?: RecipientType.TO, any())
     }
 
     @Test
