@@ -9,6 +9,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import com.fsck.k9.activity.compose.ComposeAttachmentFiles
 import com.fsck.k9.activity.compose.SendChecks
 import com.fsck.k9.activity.misc.Attachment
 import com.fsck.k9.ui.R
@@ -125,7 +126,7 @@ internal object PhotoConfirmation {
             return
         }
 
-        val preparation = PhotoPreparation(activity.cacheDir)
+        val preparation = PhotoPreparation(createFile = { ComposeAttachmentFiles.create(activity) })
         callback.onPreparing()
         SendChecks.run(
             activity,

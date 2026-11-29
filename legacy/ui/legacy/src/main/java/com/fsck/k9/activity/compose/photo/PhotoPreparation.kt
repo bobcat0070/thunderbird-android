@@ -7,7 +7,6 @@ import java.io.IOException
 import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "PhotoPreparation"
-private const val TEMPORARY_FILE_PREFIX = "attachment"
 private const val JPEG_EXTENSION = ".jpg"
 private val JPEG_EXTENSIONS = setOf("jpg", "jpeg", "jpe", "jfif")
 
@@ -120,10 +119,10 @@ internal fun estimatedSize(photos: List<Photo>, longSide: Int): Long {
 /**
  * Makes the copies that are sent in place of photos.
  *
- * @param directory where the copies go. What is not sent in the end is removed from it.
+ * @param createFile makes the files the copies go to. What is not sent in the end is removed.
  */
 internal class PhotoPreparation(
-    private val directory: File,
+    private val createFile: () -> File,
     private val copier: PhotoCopier = PhotoPreparer,
 ) {
     /**
@@ -184,7 +183,7 @@ internal class PhotoPreparation(
             return photos
                 .filter { (removeLocation && it.traits.hasLocation) || it.traits.longSide > longSide }
                 .map { photo ->
-                    val target = File.createTempFile(TEMPORARY_FILE_PREFIX, null, directory)
+                    val target = createFile()
                     files.add(target)
                     copier.copy(photo.file, target, longSide)
                     PreparedPhoto(photo.uri, target, jpegName(photo.name))

@@ -7,6 +7,7 @@ import androidx.loader.app.LoaderManager
 import androidx.loader.app.LoaderManager.LoaderCallbacks
 import androidx.test.core.app.ApplicationProvider
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
@@ -617,6 +618,34 @@ class AttachmentPresenterTest : K9RobolectricTest() {
         assertThat(attachment.contentType).isEqualTo("image/jpeg")
         assertThat(attachment.size).isEqualTo(7L)
         assertThat(view.updatedAttachment?.name).isEqualTo("photo.jpg")
+    }
+
+    @Test
+    fun `an attachment whose file is gone should be pointed out`() {
+        val testSubject = createPresenter(FakeAttachmentMvpView())
+        mockLoaderManager({ testSubject.attachments.get(0) as Attachment })
+        testSubject.loadAllAvailableAttachments(messageViewInfoWith(availableAttachment(ATTACHMENT_NAME)))
+        val file = File.createTempFile("photo", null).apply { deleteOnExit() }
+
+        assertThat(testSubject.attachmentsWithMissingFile.map { it.name }).containsExactly(ATTACHMENT_NAME)
+
+        testSubject.replacePhoto(URI, file, ATTACHMENT_NAME)
+
+        assertThat(testSubject.attachmentsWithMissingFile).isEmpty()
+    }
+
+    @Test
+    fun `the files of removed and replaced attachments should be known until the message is done with`() {
+        val testSubject = createPresenter(FakeAttachmentMvpView())
+        mockLoaderManager({ testSubject.attachments.get(0) as Attachment })
+        testSubject.loadAllAvailableAttachments(messageViewInfoWith(availableAttachment(ATTACHMENT_NAME)))
+        val file = File.createTempFile("photo", null).apply { deleteOnExit() }
+
+        testSubject.replacePhoto(URI, file, ATTACHMENT_NAME)
+        assertThat(testSubject.files).containsExactly(PATH_TO_FILE, file.absolutePath)
+
+        testSubject.onClickRemoveAttachment(URI)
+        assertThat(testSubject.files).containsExactly(PATH_TO_FILE, file.absolutePath)
     }
 
     @Test

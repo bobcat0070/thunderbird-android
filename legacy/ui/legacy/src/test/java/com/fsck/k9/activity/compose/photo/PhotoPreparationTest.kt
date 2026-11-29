@@ -25,7 +25,7 @@ class PhotoPreparationTest : K9RobolectricTest() {
 
     private val directory by lazy { temporaryFolder.newFolder() }
     private val copier = FakePhotoCopier()
-    private val testSubject by lazy { PhotoPreparation(directory, copier) }
+    private val testSubject by lazy { PhotoPreparation(createFile = ::createFile, copier) }
 
     @Test
     fun `photos should be told by their content rather than their name`() {
@@ -47,7 +47,8 @@ class PhotoPreparationTest : K9RobolectricTest() {
     fun `a photo that cannot lose its location any other way should be copied without it`() {
         val photos = findPhotos(listOf(attachment("Holiday.JPG", jpegWithLocation())))
 
-        val result = PhotoPreparation(directory).prepare(photos, true, SizeChoice.UpTo(ORIGINAL), otherBytes = 0)
+        val result = PhotoPreparation(createFile = ::createFile)
+            .prepare(photos, true, SizeChoice.UpTo(ORIGINAL), otherBytes = 0)
 
         val photo = result.ready().single()
         assertThat(photo.name).isEqualTo("Holiday.JPG")
@@ -169,6 +170,8 @@ class PhotoPreparationTest : K9RobolectricTest() {
         assertThat(estimatedSize(photos, 2000)).isEqualTo(900_000L + 100_000L)
         assertThat(estimatedSize(photos, ORIGINAL)).isEqualTo(4_100_000L)
     }
+
+    private fun createFile(): File = File.createTempFile("copy", null, directory)
 
     private fun PreparationResult.ready(): List<PreparedPhoto> {
         assertThat(this).isInstanceOf<PreparationResult.Ready>()

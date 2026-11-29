@@ -292,9 +292,15 @@ internal class SaveMessageOperations(
     }
 
     private fun writeBodyToDisk(body: Body): File? {
-        val file = File.createTempFile("body", null, BinaryTempFileBody.getTempDirectory())
-        FileOutputStream(file).use { outputStream ->
-            body.writeTo(outputStream)
+        val file = attachmentFileManager.createTemporaryFile()
+        var isComplete = false
+        try {
+            FileOutputStream(file).use { outputStream ->
+                body.writeTo(outputStream)
+            }
+            isComplete = true
+        } finally {
+            if (!isComplete) file.delete()
         }
 
         return file

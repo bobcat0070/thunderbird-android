@@ -57,6 +57,7 @@ import org.mockito.ArgumentCaptor;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -339,6 +340,36 @@ public class MessageBuilderTest extends RobolectricTest {
 
         MimeMessage message = getMessageFromCallback();
         assertEquals(MESSAGE_HEADERS + MESSAGE_CONTENT_WITH_ATTACH, getMessageContents(message));
+    }
+
+    @Test
+    public void build_withAttachmentWhoseFileIsGone_shouldFail() throws Exception {
+        MessageBuilder messageBuilder = createSimpleMessageBuilder();
+        Attachment attachment = createAttachmentWithContent(
+                "text/plain", "attach.txt", TEST_ATTACHMENT_TEXT);
+        messageBuilder.setAttachments(Collections.singletonList(attachment));
+        assertTrue(new File(attachment.getFileName()).delete());
+
+        messageBuilder.buildAsync(callback);
+        pendingWork.runAllTasks();
+
+        verify(callback).onMessageBuildException(any(MessagingException.class));
+        verifyNoMoreInteractions(callback);
+    }
+
+    @Test
+    public void build_withInlineAttachmentWhoseFileIsGone_shouldFail() throws Exception {
+        Attachment attachment = createAttachmentWithContent("image/png", "1x1.png", "not really a picture");
+        Map<String, Attachment> inlineAttachments = new HashMap<>();
+        inlineAttachments.put("cid", attachment);
+        MessageBuilder messageBuilder = createHtmlMessageBuilder().setInlineAttachments(inlineAttachments);
+        assertTrue(new File(attachment.getFileName()).delete());
+
+        messageBuilder.buildAsync(callback);
+        pendingWork.runAllTasks();
+
+        verify(callback).onMessageBuildException(any(MessagingException.class));
+        verifyNoMoreInteractions(callback);
     }
 
     @Test

@@ -54,6 +54,11 @@ public class AttachmentPresenter {
     private final LinkedHashMap<Uri, Attachment> attachments;
     private final LinkedHashMap<Uri, InlineAttachment> inlineAttachments;
     private int nextLoaderId = 0;
+    /**
+     * Files of attachments the message no longer has. A draft that is still being saved may yet read them, so they are
+     * removed only once the message is done with.
+     */
+    private final List<String> unusedFiles = new ArrayList<>();
     private WaitingAction actionToPerformAfterWaiting = WaitingAction.NONE;
     private CompleteMessageDownload completeMessageDownload = CompleteMessageDownload.NONE;
 
@@ -141,6 +146,38 @@ public class AttachmentPresenter {
 
     public List<com.fsck.k9.message.Attachment> getAttachments() {
         return new ArrayList<>(attachments.values());
+    }
+
+    /**
+     * The paths of all files that were made for the message's attachments.
+     */
+    public List<String> getFiles() {
+        List<String> files = new ArrayList<>(unusedFiles);
+        for (Attachment attachment : attachments.values()) {
+            if (attachment.getFileName() != null) {
+                files.add(attachment.getFileName());
+            }
+        }
+        for (InlineAttachment inlineAttachment : inlineAttachments.values()) {
+            String fileName = inlineAttachment.getAttachment().getFileName();
+            if (fileName != null) {
+                files.add(fileName);
+            }
+        }
+        return files;
+    }
+
+    /**
+     * The attachments that were loaded but whose file is gone. Sending or saving them would fail.
+     */
+    public List<Attachment> getAttachmentsWithMissingFile() {
+        List<Attachment> result = new ArrayList<>();
+        for (Attachment attachment : attachments.values()) {
+            if (attachment.getState() == LoadingState.COMPLETE && !new File(attachment.getFileName()).isFile()) {
+                result.add(attachment);
+            }
+        }
+        return result;
     }
 
     public Map<String, com.fsck.k9.message.Attachment> getInlineAttachments() {
@@ -532,6 +569,9 @@ public class AttachmentPresenter {
 
         loaderManager.destroyLoader(attachment.loaderId);
 
+        if (attachment.getFileName() != null) {
+            unusedFiles.add(attachment.getFileName());
+        }
         attachmentMvpView.removeAttachmentView(attachment);
         attachments.remove(uri);
         listener.onAttachmentRemoved();
@@ -546,6 +586,7 @@ public class AttachmentPresenter {
             return;
         }
 
+        unusedFiles.add(attachment.getFileName());
         Attachment changed = attachment.deriveWithChangedPhoto(file.getAbsolutePath(), name, file.length());
         attachments.put(uri, changed);
         attachmentMvpView.updateAttachmentView(changed);

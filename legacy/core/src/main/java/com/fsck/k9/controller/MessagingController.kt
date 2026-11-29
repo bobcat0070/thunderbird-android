@@ -1771,11 +1771,14 @@ class MessagingController internal constructor(
 
     /**
      * Stores the given message in the Outbox and starts a sendPendingMessages command to attempt to send the message.
+     *
+     * @return whether the message is in the Outbox. If it is not, it will not be sent.
      */
     fun sendMessage(
         accountId: AccountId, message: Message, plaintextSubject: String?,
         listener: MessagingListener?,
-    ) {
+    ): Boolean {
+        var isInOutbox = false
         try {
             val outboxFolderId = outboxFolderManager
                 .getOutboxFolderIdSync(
@@ -1794,6 +1797,7 @@ class MessagingController internal constructor(
             val localStore = localStoreProvider.getInstance(accountId)
             val outboxStateRepository = localStore.outboxStateRepository
             outboxStateRepository.initializeOutboxState(messageId)
+            isInOutbox = true
 
             recordRecipients(message)
 
@@ -1808,6 +1812,8 @@ class MessagingController internal constructor(
         } catch (e: Exception) {
             logger.error(TAG, e) { "Error sending message" }
         }
+
+        return isInOutbox
     }
 
     /**

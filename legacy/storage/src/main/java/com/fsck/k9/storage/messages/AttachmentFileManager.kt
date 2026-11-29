@@ -19,6 +19,14 @@ internal class AttachmentFileManager(
         }
     }
 
+    /**
+     * Creates a file for content that is given its place by [moveTemporaryFile] once it is complete. Created next to
+     * that place rather than in the cache, which Android clears when the phone's storage is nearly full.
+     */
+    fun createTemporaryFile(): File {
+        return File.createTempFile("body", null, storageFilesProvider.getAttachmentDirectory())
+    }
+
     fun moveTemporaryFile(temporaryFile: File, messagePartId: Long) {
         val destinationFile = getAttachmentFile(messagePartId)
         FileHelper.renameOrMoveByCopying(temporaryFile, destinationFile)

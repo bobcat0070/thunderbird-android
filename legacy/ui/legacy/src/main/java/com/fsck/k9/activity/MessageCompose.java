@@ -84,6 +84,7 @@ import com.fsck.k9.activity.compose.AttachmentPresenter.AttachmentMvpView;
 import com.fsck.k9.activity.compose.AttachmentPresenter.WaitingAction;
 import app.k9mail.core.android.common.camera.CameraCaptureHandler;
 import com.fsck.k9.activity.compose.BccConfirmation;
+import com.fsck.k9.activity.compose.ComposeAttachmentFiles;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus;
 import com.fsck.k9.activity.compose.ComposeCryptoStatus.SendErrorState;
 import com.fsck.k9.activity.compose.IdentityAdapter;
@@ -99,6 +100,7 @@ import com.fsck.k9.activity.compose.ReplyToConfirmation;
 import com.fsck.k9.activity.compose.ReplyToPresenter;
 import com.fsck.k9.activity.compose.ReplyToView;
 import com.fsck.k9.activity.compose.SaveMessageTask;
+import com.fsck.k9.activity.compose.SendChecks;
 import com.fsck.k9.activity.compose.photo.PhotoConfirmation;
 import com.fsck.k9.activity.compose.photo.PreparedPhoto;
 import com.fsck.k9.activity.misc.Attachment;
@@ -427,6 +429,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         quotedMessagePresenter = new QuotedMessagePresenter(this, quotedMessageMvpView, account);
         attachmentPresenter = new AttachmentPresenter(getApplicationContext(), attachmentMvpView,
                 getSupportLoaderManager(), this);
+
+        Context applicationContext = getApplicationContext();
+        AsyncTask.SERIAL_EXECUTOR.execute(() -> ComposeAttachmentFiles.deleteStale(applicationContext));
 
         messageContentView = findViewById(R.id.message_content);
         messageContentView.getInputExtras(true).putBoolean("allowEmoji", true);
@@ -766,6 +771,19 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         checkToSaveDraftImplicitly();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+
+        // Tasks run one after another, so this one waits for a message that is still being sent or saved. One that is
+        // only being built has yet to start its own.
+        if (isFinishing() && attachmentPresenter != null && currentMessageBuilder == null) {
+            Context context = getApplicationContext();
+            List<String> files = attachmentPresenter.getFiles();
+            AsyncTask.SERIAL_EXECUTOR.execute(() -> ComposeAttachmentFiles.delete(context, files));
+        }
+    }
+
     /**
      * The framework handles most of the fields, but we need to handle stuff that we
      * dynamically show and hide:
@@ -796,6 +814,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         recipientPresenter.onSaveInstanceState(outState);
         quotedMessagePresenter.onSaveInstanceState(outState);
         attachmentPresenter.onSaveInstanceState(outState);
+
+        Context context = getApplicationContext();
+        List<String> files = attachmentPresenter.getFiles();
+        AsyncTask.SERIAL_EXECUTOR.execute(() -> ComposeAttachmentFiles.markUsed(context, files));
         cameraCaptureHandler.saveInstanceState(outState);
     }
 
@@ -930,12 +952,45 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        if (askAboutMissingAttachments()) {
+            return;
+        }
+
         if (looksLikeForgottenAttachment()) {
             showDialog(DIALOG_FORGOTTEN_ATTACHMENT);
             return;
         }
 
         checkRecipientsThenSend();
+    }
+
+    /**
+     * Asks about attachments whose file is gone, as when the app's storage was cleared while the message was open.
+     *
+     * @return whether there is one, so the message can be neither sent nor saved as it is.
+     */
+    private boolean askAboutMissingAttachments() {
+        List<Attachment> missing = attachmentPresenter.getAttachmentsWithMissingFile();
+        if (missing.isEmpty()) {
+            return false;
+        }
+
+        List<String> names = new ArrayList<>();
+        for (Attachment attachment : missing) {
+            names.add(attachment.getName());
+        }
+        Dialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.compose_attachment_missing_title)
+                .setMessage(getString(R.string.compose_attachment_missing_message, TextUtils.join(", ", names)))
+                .setPositiveButton(R.string.compose_attachment_missing_remove, (d, which) -> {
+                    for (Attachment attachment : missing) {
+                        attachmentPresenter.onClickRemoveAttachment(attachment.uri);
+                    }
+                })
+                .setNegativeButton(com.fsck.k9.ui.base.R.string.cancel_action, null)
+                .show();
+        SendChecks.INSTANCE.dismissWith(this, dialog);
+        return true;
     }
 
     private void checkRecipientsThenSend() {
@@ -1038,6 +1093,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        if (askAboutMissingAttachments()) {
+            return;
+        }
+
         finishAfterDraftSaved = true;
         performSaveAfterChecks();
     }
@@ -1053,6 +1112,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         if (attachmentPresenter.hasMissingDraftParts()) {
             // Saving now would remove the parts that were not downloaded from the server.
+            return;
+        }
+
+        if (!attachmentPresenter.getAttachmentsWithMissingFile().isEmpty()) {
+            // The draft saved before may still have them.
             return;
         }
 
@@ -1910,8 +1974,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         quotedMessagePresenter.processDraftMessage(messageViewInfo, k9identity);
     }
 
-    static class SendMessageTask extends AsyncTask<Void, Void, Void> {
+    static class SendMessageTask extends AsyncTask<Void, Void, Boolean> {
 
+        // The application's, which outlives the activity.
+        @SuppressLint("StaticFieldLeak")
+        final Context context;
         final MessagingController messagingController;
         final AccountId account;
         final Contacts contacts;
@@ -1921,9 +1988,10 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         final MessageReference messageReference;
         final Flag flag;
 
-        SendMessageTask(MessagingController messagingController, AccountId accountId,
+        SendMessageTask(Context context, MessagingController messagingController, AccountId accountId,
                 Contacts contacts, Message message, Long draftId, String plaintextSubject,
                 MessageReference messageReference, Flag flag) {
+            this.context = context.getApplicationContext();
             this.messagingController = messagingController;
             this.account = accountId;
             this.contacts = contacts;
@@ -1935,7 +2003,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
 
         @Override
-        protected Void doInBackground(Void... params) {
+        protected Boolean doInBackground(Void... params) {
             try {
                 contacts.markAsContacted(message.getRecipients(RecipientType.TO));
                 contacts.markAsContacted(message.getRecipients(RecipientType.CC));
@@ -1945,13 +2013,23 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 Log.e(TAG, e, "Failed to mark contact as contacted.");
             }
 
-            messagingController.sendMessage(account, message, plaintextSubject, null);
-            if (draftId != null) {
+            boolean isInOutbox = messagingController.sendMessage(account, message, plaintextSubject, null);
+            // The draft is all there is left of a message that could not be put in the Outbox.
+            if (isInOutbox && draftId != null) {
                 // TODO set draft id to invalid in MessageCompose!
                 messagingController.deleteDraftSkippingTrashFolder(account, draftId);
             }
 
-            return null;
+            return isInOutbox;
+        }
+
+        @Override
+        protected void onPostExecute(Boolean isInOutbox) {
+            if (!isInOutbox) {
+                int text = draftId != null
+                        ? R.string.compose_not_in_outbox_draft_kept : R.string.compose_not_in_outbox;
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show();
+            }
         }
 
         /**
@@ -2055,7 +2133,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             }
         } else {
             currentMessageBuilder = null;
-            new SendMessageTask(messagingController, account.getId(), contacts, message,
+            new SendMessageTask(this, messagingController, account.getId(), contacts, message,
                     draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag).execute();
             finish();
         }

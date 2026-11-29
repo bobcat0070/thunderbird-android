@@ -9,6 +9,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import androidx.loader.content.AsyncTaskLoader;
 
+import com.fsck.k9.activity.compose.ComposeAttachmentFiles;
 import com.fsck.k9.activity.misc.Attachment;
 import com.fsck.k9.message.Attachment.LoadingState;
 import de.cketti.safecontentresolver.SafeContentResolver;
@@ -22,9 +23,6 @@ import net.thunderbird.legacy.logging.Log;
  */
 public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
     private static final String TAG = "AttachmentContentLoader";
-
-    private static final String FILENAME_PREFIX = "attachment";
-
 
     private final Attachment sourceAttachment;
     private Attachment cachedResultAttachment;
@@ -55,8 +53,7 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
         Context context = getContext();
 
         try {
-            File file = File.createTempFile(FILENAME_PREFIX, null, context.getCacheDir());
-            file.deleteOnExit();
+            File file = ComposeAttachmentFiles.create(context);
 
             Log.v(TAG, "Saving attachment to %s", file.getAbsolutePath());
 
@@ -71,11 +68,13 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
             }
             if (in == null) {
                 Log.w(TAG, "Error opening attachment for reading: %s", sourceAttachment.uri);
+                file.delete();
 
                 cachedResultAttachment = sourceAttachment.deriveWithLoadCancelled();
                 return cachedResultAttachment;
             }
 
+            boolean isComplete = false;
             try {
                 FileOutputStream out = new FileOutputStream(file);
                 try {
@@ -83,8 +82,12 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
                 } finally {
                     out.close();
                 }
+                isComplete = true;
             } finally {
                 in.close();
+                if (!isComplete) {
+                    file.delete();
+                }
             }
 
             cachedResultAttachment = sourceAttachment.deriveWithLoadComplete(file.getAbsolutePath());

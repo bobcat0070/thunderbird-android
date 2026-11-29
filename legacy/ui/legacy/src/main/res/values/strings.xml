@@ -821,6 +821,11 @@
     <string name="compose_reply_to_elsewhere_message">This message is from <xliff:g id="sender" example="billing@supplier.example">%1$s</xliff:g>, but asks for replies to go to <xliff:g id="reply_to" example="billing@freemail.example">%2$s</xliff:g>. Forged invoices and payment requests do this to get the answer.</string>
     <string name="compose_reply_to_elsewhere_keep">Keep reply address</string>
     <string name="compose_reply_to_elsewhere_sender">Reply to sender</string>
+    <string name="compose_attachment_missing_title">Attachment is missing</string>
+    <string name="compose_attachment_missing_message">This phone no longer has the copy made for this message: <xliff:g id="names" example="invoice.pdf">%1$s</xliff:g>. Remove it and attach it again.</string>
+    <string name="compose_attachment_missing_remove">Remove</string>
+    <string name="compose_not_in_outbox">The message could not be stored, so it was not sent.</string>
+    <string name="compose_not_in_outbox_draft_kept">The message could not be stored, so it was not sent. The last draft was kept.</string>
     <string name="compose_bcc_title">You may have been Bcc\'d</string>
     <string name="compose_bcc_message">None of your addresses is in To or Cc. Replying to all shows everyone there that you got this message.</string>
     <string name="compose_bcc_message_one_recipient">This message is addressed to <xliff:g id="address" example="team@work.example">%1$s</xliff:g>, and none of your addresses is in To or Cc. Replying to all shows everyone there that you got it.</string>

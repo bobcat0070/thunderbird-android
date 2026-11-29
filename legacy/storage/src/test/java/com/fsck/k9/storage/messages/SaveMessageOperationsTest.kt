@@ -3,23 +3,31 @@ package com.fsck.k9.storage.messages
 import android.database.sqlite.SQLiteDatabase
 import app.k9mail.legacy.mailstore.SaveMessageData
 import app.k9mail.legacy.message.extractors.PreviewResult
+import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.hasSize
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import assertk.assertions.startsWith
 import com.fsck.k9.mail.Address
+import com.fsck.k9.mail.Body
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.MessageDownloadState
 import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.Part
+import com.fsck.k9.mail.internet.SizeAware
 import com.fsck.k9.mail.testing.message.buildMessage
 import com.fsck.k9.mailstore.StorageFilesProvider
 import com.fsck.k9.message.extractors.BasicPartInfoExtractor
 import com.fsck.k9.storage.RobolectricTest
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.util.Stack
+import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.legacy.logging.Log
 import net.thunderbird.components.core.logging.testing.TestLogger
@@ -66,6 +74,38 @@ class SaveMessageOperationsTest : RobolectricTest() {
     fun tearDown() {
         sqliteDatabase.close()
         messagePartDirectory.deleteRecursively()
+    }
+
+    @Test
+    fun `a body that cannot be read should leave neither a message nor a file behind`() {
+        val message = buildMessage {
+            header("Subject", "Test Message")
+            textBody("Text")
+        }
+        message.body = TestBody { throw MessagingException("Attachment file is missing") }
+
+        assertFailure {
+            saveMessageOperations.saveLocalMessage(folderId = 1, message.toSaveMessageData(), null)
+        }.isInstanceOf<MessagingException>()
+
+        assertThat(sqliteDatabase.readMessages()).isEmpty()
+        assertThat(messagePartDirectory.list().orEmpty().toList()).isEmpty()
+    }
+
+    @Test
+    fun `a body should not pass through the cache on its way to its file`() {
+        val message = buildMessage {
+            header("Subject", "Test Message")
+            textBody("Text")
+        }
+        message.body = TestBody { outputStream ->
+            assertThat(messagePartDirectory.list().orEmpty().toList()).hasSize(1)
+            outputStream.write("content".toByteArray())
+        }
+
+        saveMessageOperations.saveLocalMessage(folderId = 1, message.toSaveMessageData(), null)
+
+        assertThat(messagePartDirectory.listFiles().orEmpty().map { it.readText() }).containsExactly("content")
     }
 
     @Test
@@ -638,4 +678,14 @@ class SaveMessageOperationsTest : RobolectricTest() {
     }
 
     private fun Message.boundary(): String? = (body as Multipart).boundary
+}
+
+/**
+ * A body large enough to be stored in a file.
+ */
+private class TestBody(private val write: (OutputStream) -> Unit) : Body, SizeAware {
+    override fun getInputStream() = error("Not implemented")
+    override fun setEncoding(encoding: String?) = Unit
+    override fun writeTo(out: OutputStream) = write(out)
+    override fun getSize() = 1_000_000L
 }

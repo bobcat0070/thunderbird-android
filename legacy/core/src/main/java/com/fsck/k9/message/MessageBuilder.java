@@ -1,6 +1,7 @@
 package com.fsck.k9.message;
 
 
+import java.io.File;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
@@ -258,7 +259,7 @@ public abstract class MessageBuilder {
                 continue;
             }
 
-            Body body = new TempFileBody(attachment.getFileName());
+            Body body = createAttachmentBody(attachment);
             MimeBodyPart bp = MimeBodyPart.create(body);
 
             addContentType(bp, attachment.getContentType(), attachment.getName());
@@ -275,7 +276,7 @@ public abstract class MessageBuilder {
                 continue;
             }
 
-            Body body = new TempFileBody(attachment.getFileName());
+            Body body = createAttachmentBody(attachment);
             MimeBodyPart bp = MimeBodyPart.create(body);
 
             addContentType(bp, attachment.getContentType(), attachment.getName());
@@ -284,6 +285,15 @@ public abstract class MessageBuilder {
 
             mp.addBodyPart(bp);
         }
+    }
+
+    private Body createAttachmentBody(Attachment attachment) throws MessagingException {
+        String fileName = attachment.getFileName();
+        if (!new File(fileName).isFile()) {
+            throw new MessagingException("Attachment file is missing");
+        }
+
+        return new TempFileBody(fileName);
     }
 
     private void addContentType(MimeBodyPart bodyPart, String contentType, String name) throws MessagingException {
