@@ -257,6 +257,36 @@ Added on 2026-11-26 and 2026-11-28, not yet checked against upstream:
 - **Boarding passes in Trips.** `.pkpass` and PDF boarding passes shown on the flight they belong to, and opened from
   there offline once downloaded.
 
+Added on 2026-12-05, not yet checked against upstream:
+
+- **Sender's checks changed.** A line under the sender when someone whose mail has always passed its sender check
+  (DMARC) now fails it, or now arrives through a different sending service. Catches a hacked or spoofed sender you
+  know, which the lookalike check cannot see because the address is the real one.
+- **Your own domains' protection.** For a domain you own (one of your identities), reads its SPF, DKIM and DMARC
+  records and says whether others can send mail as you, and which record to add.
+- **Mailbox nearly full.** The server's storage limit (IMAP QUOTA, Microsoft 365 mailbox size) shown in account
+  settings, with a notification at 90 % before mail starts bouncing.
+- **Outlook follow-up flags.** Microsoft 365 flags with start and due dates synced both ways, with a reminder on the
+  due date; other accounts keep the plain star.
+- **Shared mailboxes.** Microsoft 365 shared mailboxes you have access to, as their own account; needs the shared mail
+  permission at sign-in, an OAuth change.
+- **Keep only the latest.** For a sender of daily deals or reports, older mail from them is archived when a new one
+  arrives, like Outlook's Sweep. Off until set for a sender.
+- **Work hours per account.** An account notifies only on the days and hours set for it, so a work account is quiet in
+  the evening and at weekends.
+- **Expand short links.** For a bit.ly-style link, **Find out where this goes** in the link check asks the shortener for
+  its target without opening it (no cookies, no page), then checks the target as usual. The shortener learns the link
+  was looked up.
+- **Search inside attachments.** The text of PDF and Office attachments already on the device is indexed there, so
+  search finds a word in an invoice.
+- **Details from signatures.** A sender's phone number, title and company read from their signature, with **Add to
+  contact**; nothing leaves the device.
+- **Report phishing.** One action that moves a message to spam and forwards it, as an attachment, to a report address
+  you choose (the bank it imitates, or `reportphishing@apwg.org`), after asking.
+- **Coupons and gift cards.** Codes, balances and expiry dates from promotion and gift card mail, listed with a
+  reminder before they expire.
+- **Read aloud.** A message read by Android's text-to-speech, sender and subject first.
+
 ## Screenshots
 
 Taken on the emulator with the debug build's demo account and made-up mail, so no real names, addresses or
