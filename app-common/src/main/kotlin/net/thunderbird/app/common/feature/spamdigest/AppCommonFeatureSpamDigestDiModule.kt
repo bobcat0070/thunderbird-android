@@ -11,22 +11,22 @@ import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsSch
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsWorker
 import net.thunderbird.feature.impersonation.KnownSendersSource
 import net.thunderbird.feature.impersonation.StoredMailCounter
-import net.thunderbird.feature.impersonation.internal.featureImpersonationModule
+import net.thunderbird.feature.impersonation.internal.featureImpersonationDiModule
 import net.thunderbird.feature.spamdigest.SpamAlertNotifier
 import net.thunderbird.feature.spamdigest.SpamDigestAccounts
 import net.thunderbird.feature.spamdigest.SpamDigestMailer
 import net.thunderbird.feature.spamdigest.SpamDigestWorkNotification
 import net.thunderbird.feature.spamdigest.SpamFolderBackgroundSync
 import net.thunderbird.feature.spamdigest.SpamFolderReader
-import net.thunderbird.feature.spamdigest.internal.featureSpamDigestModule
+import net.thunderbird.feature.spamdigest.internal.featureSpamDigestDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-internal val appCommonFeatureSpamDigestModule = module {
-    includes(featureSpamDigestModule)
-    includes(featureImpersonationModule)
+internal val appCommonFeatureSpamDigestDiModule = module {
+    includes(featureSpamDigestDiModule)
+    includes(featureImpersonationDiModule)
 
     factory<KnownSendersSource> {
         LegacyKnownSendersSource(

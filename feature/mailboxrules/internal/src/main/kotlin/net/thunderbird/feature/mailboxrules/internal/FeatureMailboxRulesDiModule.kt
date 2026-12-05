@@ -7,7 +7,7 @@ import org.koin.dsl.module
 /**
  * Binds the mailbox rules screen. [net.thunderbird.feature.mailboxrules.MailboxRulesSource] is bound by the app.
  */
-val featureMailboxRulesModule = module {
+val featureMailboxRulesDiModule = module {
     single<MailboxRulesNavigation> { DefaultMailboxRulesNavigation() }
     viewModel { MailboxRulesViewModel(source = get()) }
 }

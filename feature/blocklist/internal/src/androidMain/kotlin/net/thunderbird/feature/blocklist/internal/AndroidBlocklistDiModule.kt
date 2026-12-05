@@ -10,7 +10,7 @@ private const val BLOCKLIST_DIRECTORY = "domain_blocklists"
 /**
  * Binds where the lists are kept and how they are fetched on Android.
  */
-val androidBlocklistModule = module {
+val androidBlocklistDiModule = module {
     single<BlocklistStore> { FileBlocklistStore(File(get<Context>().filesDir, BLOCKLIST_DIRECTORY)) }
     single<BlocklistFetcher> { OkHttpBlocklistFetcher(OkHttpClient()) }
 }

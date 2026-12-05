@@ -4,12 +4,12 @@ import androidx.work.WorkerParameters
 import net.thunderbird.app.common.feature.mailscan.RecentMailDownloadScheduler
 import net.thunderbird.app.common.feature.mailscan.RecentMailDownloadWorker
 import net.thunderbird.feature.packages.ShippingMailSource
-import net.thunderbird.feature.packages.internal.featurePackagesModule
+import net.thunderbird.feature.packages.internal.featurePackagesDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeaturePackagesModule = module {
-    includes(featurePackagesModule)
+internal val appCommonFeaturePackagesDiModule = module {
+    includes(featurePackagesDiModule)
 
     single { ShippingMailCache(context = androidContext()) }
     single<ShippingMailSource> {

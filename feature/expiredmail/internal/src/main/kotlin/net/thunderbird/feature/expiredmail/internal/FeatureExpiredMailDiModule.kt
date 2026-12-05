@@ -7,7 +7,7 @@ import org.koin.dsl.module
 /**
  * Binds the expired mail screen. [net.thunderbird.feature.expiredmail.ExpiredMailSource] is bound by the app.
  */
-val featureExpiredMailModule = module {
+val featureExpiredMailDiModule = module {
     single<ExpiredMailNavigation> { DefaultExpiredMailNavigation() }
     viewModel { ExpiredMailViewModel(source = get()) }
 }

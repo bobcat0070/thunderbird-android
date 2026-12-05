@@ -14,7 +14,7 @@ import org.koin.dsl.module
  * Binds the plus address leak check and its screen. [net.thunderbird.feature.plusaddress.PlusAddressMailSource] is
  * bound by the app.
  */
-val featurePlusAddressModule = module {
+val featurePlusAddressDiModule = module {
     single<PlusAddressNavigation> { DefaultPlusAddressNavigation() }
     single { SharedPreferencesPlusAddressDecisions(context = androidContext()) } binds
         arrayOf(PlusAddressDecisionStore::class, PlusAddressDecisions::class, PlusAddressSettings::class)

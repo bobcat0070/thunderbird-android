@@ -21,7 +21,7 @@ private const val CARRIER_CALL_TIMEOUT_SECONDS = 30L
 /**
  * Binds the packages screens. [net.thunderbird.feature.packages.ShippingMailSource] is bound by the app.
  */
-val featurePackagesModule = module {
+val featurePackagesDiModule = module {
     single<PackagesNavigation> { DefaultPackagesNavigation() }
     single<CarrierCredentialsStore> { SharedPreferencesCarrierCredentialsStore(context = androidContext()) }
     single { SharedPreferencesParcelMarks(context = androidContext(), clock = get()) } binds

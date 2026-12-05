@@ -3,12 +3,12 @@ package net.thunderbird.app.common.feature.todaysummary
 import androidx.work.WorkerParameters
 import net.thunderbird.feature.todaysummary.TodaySummaryDestinations
 import net.thunderbird.feature.todaysummary.TodaySummarySource
-import net.thunderbird.feature.todaysummary.internal.featureTodaySummaryModule
+import net.thunderbird.feature.todaysummary.internal.featureTodaySummaryDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeatureTodaySummaryModule = module {
-    includes(featureTodaySummaryModule)
+internal val appCommonFeatureTodaySummaryDiModule = module {
+    includes(featureTodaySummaryDiModule)
 
     factory<TodaySummarySource> {
         LegacyTodaySummarySource(

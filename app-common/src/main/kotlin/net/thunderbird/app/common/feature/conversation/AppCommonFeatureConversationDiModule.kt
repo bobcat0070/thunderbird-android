@@ -1,12 +1,12 @@
 package net.thunderbird.app.common.feature.conversation
 
 import net.thunderbird.feature.conversation.ConversationSource
-import net.thunderbird.feature.conversation.internal.featureConversationModule
+import net.thunderbird.feature.conversation.internal.featureConversationDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeatureConversationModule = module {
-    includes(featureConversationModule)
+internal val appCommonFeatureConversationDiModule = module {
+    includes(featureConversationDiModule)
 
     factory<ConversationSource> {
         LegacyConversationSource(

@@ -10,7 +10,7 @@ import org.koin.dsl.module
  */
 private val ruleBased = named("ruleBasedMessageClassifier")
 
-val featureMessageClassificationModule = module {
+val featureMessageClassificationDiModule = module {
     factory<MessageClassifier>(ruleBased) { RuleBasedMessageClassifier() }
 
     factory<MessageClassifier> {

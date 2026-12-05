@@ -7,7 +7,7 @@ import org.koin.dsl.module
 /**
  * Binds the conversation screen. [net.thunderbird.feature.conversation.ConversationSource] is bound by the app.
  */
-val featureConversationModule = module {
+val featureConversationDiModule = module {
     single<ConversationNavigation> { DefaultConversationNavigation() }
     viewModel { ConversationViewModel(source = get()) }
 }

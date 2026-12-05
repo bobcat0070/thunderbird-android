@@ -27,8 +27,8 @@ import net.thunderbird.core.android.network.coreAndroidNetworkDiModule
 import net.thunderbird.core.preference.storage.DefaultStorageProvider
 import net.thunderbird.core.preference.storage.StorageProvider
 import net.thunderbird.feature.account.storage.legacy.featureAccountStorageLegacyDiModule
-import net.thunderbird.feature.mail.message.classification.internal.featureMessageClassificationAndroidModule
-import net.thunderbird.feature.mail.message.classification.internal.featureMessageClassificationModule
+import net.thunderbird.feature.mail.message.classification.internal.featureMessageClassificationAndroidDiModule
+import net.thunderbird.feature.mail.message.classification.internal.featureMessageClassificationDiModule
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
@@ -39,8 +39,8 @@ val legacyCoreDiModule = module {
         openPgpDiModule,
         autocryptDiModule,
         legacyMailStoreDiModule,
-        featureMessageClassificationModule,
-        featureMessageClassificationAndroidModule,
+        featureMessageClassificationDiModule,
+        featureMessageClassificationAndroidDiModule,
         extractorDiModule,
         htmlDiModule,
         quoteDiModule,

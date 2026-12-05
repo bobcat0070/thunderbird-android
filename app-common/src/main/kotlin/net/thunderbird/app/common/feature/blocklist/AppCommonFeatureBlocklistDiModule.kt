@@ -17,15 +17,15 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.feature.blocklist.internal.BlocklistSettingsProvider
 import net.thunderbird.feature.blocklist.internal.DefaultBlocklistUpdater
-import net.thunderbird.feature.blocklist.internal.androidBlocklistModule
-import net.thunderbird.feature.blocklist.internal.featureBlocklistModule
+import net.thunderbird.feature.blocklist.internal.androidBlocklistDiModule
+import net.thunderbird.feature.blocklist.internal.featureBlocklistDiModule
 import org.koin.dsl.module
 
 private const val DAILY_WORK_NAME = "DomainBlocklistDailyUpdate"
 private const val NOW_WORK_NAME = "DomainBlocklistUpdateNow"
 
-internal val appCommonFeatureBlocklistModule = module {
-    includes(featureBlocklistModule, androidBlocklistModule)
+internal val appCommonFeatureBlocklistDiModule = module {
+    includes(featureBlocklistDiModule, androidBlocklistDiModule)
 
     single<BlocklistSettingsProvider> {
         val generalSettingsManager = get<GeneralSettingsManager>()

@@ -2,12 +2,12 @@ package net.thunderbird.app.common.feature.attachments
 
 import com.fsck.k9.ui.messageview.StoredAttachmentViewer
 import net.thunderbird.feature.attachments.SenderAttachmentRepository
-import net.thunderbird.feature.attachments.internal.featureAttachmentsModule
+import net.thunderbird.feature.attachments.internal.featureAttachmentsDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeatureAttachmentsModule = module {
-    includes(featureAttachmentsModule)
+internal val appCommonFeatureAttachmentsDiModule = module {
+    includes(featureAttachmentsDiModule)
 
     factory { StoredAttachmentViewer(context = androidContext()) }
 

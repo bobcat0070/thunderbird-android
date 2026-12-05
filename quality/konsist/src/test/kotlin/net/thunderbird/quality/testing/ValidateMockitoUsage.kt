@@ -14,11 +14,31 @@ class ValidateMockitoUsage {
     fun `Mockito should only be used in DI tests or existing exceptions`() {
         assertNoQualityViolations(
             rule = "Mockito usage outside DI tests",
-            violations = mockitoUsageViolations(projectScope.files, Konsist.projectRootPath, existingMockitoUsers),
+            violations = mockitoUsageViolations(
+                projectScope.files,
+                Konsist.projectRootPath,
+                existingMockitoUsers + forkMockitoUsers,
+            ),
         )
     }
 
     private companion object {
+        // Tests the fork had before upstream added this rule. Same terms: remove entries, do not add new ones.
+        val forkMockitoUsers = """
+            legacy/core/src/test/java/com/fsck/k9/controller/MessagingControllerSendMessageTest.kt
+            legacy/core/src/test/java/com/fsck/k9/mailstore/ImportedFolderPinsRefreshListenerTest.kt
+            legacy/core/src/test/java/com/fsck/k9/mailstore/KnownCorrespondentsTest.kt
+            legacy/core/src/test/java/com/fsck/k9/mailstore/MessageReclassifierTest.kt
+            legacy/core/src/test/java/com/fsck/k9/preferences/ForkSettingsExportTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/contacts/GravatarLoaderTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/contacts/WebsiteIconLoaderTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/ui/managefolders/FolderSettingsDataStoreTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/ui/messagelist/ListFolderTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/ui/messagelist/MessageListGroupingTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/ui/messagelist/MessageListLiveDataTest.kt
+            legacy/ui/legacy/src/test/java/com/fsck/k9/ui/messageview/DeliveryAddressExtractorTest.kt
+        """.trimIndent().lines().toSet()
+
         // Existing usage only. Remove entries when Mockito is removed; do not add new non-DI usage.
         val existingMockitoUsers = """
             app-common/src/test/kotlin/net/thunderbird/app/common/account/AccountCreatorTest.kt

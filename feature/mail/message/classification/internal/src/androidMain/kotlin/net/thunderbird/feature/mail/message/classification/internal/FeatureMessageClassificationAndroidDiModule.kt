@@ -7,10 +7,10 @@ import org.koin.dsl.module
 /**
  * Binds the parts of classification that need a platform to store on.
  *
- * Separate from [featureMessageClassificationModule] so the rules stay usable without Android — the classifier
+ * Separate from [featureMessageClassificationDiModule] so the rules stay usable without Android — the classifier
  * itself is a pure function and is tested as one.
  */
-val featureMessageClassificationAndroidModule = module {
+val featureMessageClassificationAndroidDiModule = module {
     single<ClassificationOverrideStore> {
         SharedPreferencesClassificationOverrideStore(
             context = androidContext(),

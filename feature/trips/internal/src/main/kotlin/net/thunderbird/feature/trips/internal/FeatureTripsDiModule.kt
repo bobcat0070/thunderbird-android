@@ -12,7 +12,7 @@ import org.koin.dsl.module
 /**
  * Binds the trips screen. [net.thunderbird.feature.trips.TravelMailSource] is bound by the app.
  */
-val featureTripsModule = module {
+val featureTripsDiModule = module {
     single<TripsNavigation> { DefaultTripsNavigation() }
     single { ReservationCache(context = androidContext()) }
     single { SharedPreferencesTravelSenderStore(context = androidContext()) } binds

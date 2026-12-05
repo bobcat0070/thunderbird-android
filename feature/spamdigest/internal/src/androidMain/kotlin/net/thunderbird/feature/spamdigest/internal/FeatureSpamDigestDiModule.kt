@@ -20,7 +20,7 @@ import org.koin.dsl.module
  * [net.thunderbird.feature.spamdigest.SpamFolderBackgroundSync] and
  * [net.thunderbird.feature.spamdigest.SpamDigestWorkNotification].
  */
-val featureSpamDigestModule: Module = module {
+val featureSpamDigestDiModule: Module = module {
     single<SpamDigestSettingsStore> {
         SharedPreferencesSpamDigestSettingsStore(context = androidContext(), clock = get())
     } binds arrayOf(SpamDigestLog::class, SpamAlertLog::class, SpamDigestRunLog::class, SpamDigestHistory::class)

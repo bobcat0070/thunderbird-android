@@ -1,12 +1,12 @@
 package net.thunderbird.app.common.feature.trips
 
 import net.thunderbird.feature.trips.TravelMailSource
-import net.thunderbird.feature.trips.internal.featureTripsModule
+import net.thunderbird.feature.trips.internal.featureTripsDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeatureTripsModule = module {
-    includes(featureTripsModule)
+internal val appCommonFeatureTripsDiModule = module {
+    includes(featureTripsDiModule)
 
     factory<TravelMailSource> {
         LegacyTravelMailSource(

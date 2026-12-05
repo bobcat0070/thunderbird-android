@@ -32,6 +32,17 @@ internal object MviBaseline {
 
     val viewModelsOutsideUiPackage = setOf(
         "legacy/ui/legacy/src/main/java/com/fsck/k9/activity/setup/AccountSetupCompositionViewModel.kt::AccountSetupCompositionViewModel",
+        // Fork features, from before upstream added this rule.
+        "feature/attachments/internal/src/main/kotlin/net/thunderbird/feature/attachments/internal/SenderAttachmentsViewModel.kt::SenderAttachmentsViewModel",
+        "feature/conversation/internal/src/main/kotlin/net/thunderbird/feature/conversation/internal/ConversationViewModel.kt::ConversationViewModel",
+        "feature/expiredmail/internal/src/main/kotlin/net/thunderbird/feature/expiredmail/internal/ExpiredMailViewModel.kt::ExpiredMailViewModel",
+        "feature/mailboxrules/internal/src/main/kotlin/net/thunderbird/feature/mailboxrules/internal/MailboxRulesViewModel.kt::MailboxRulesViewModel",
+        "feature/newsletter/internal/src/main/kotlin/net/thunderbird/feature/newsletter/internal/NewsletterSendersViewModel.kt::NewsletterSendersViewModel",
+        "feature/packages/internal/src/main/kotlin/net/thunderbird/feature/packages/internal/CarrierAccounts.kt::CarrierAccountsViewModel",
+        "feature/packages/internal/src/main/kotlin/net/thunderbird/feature/packages/internal/PackagesViewModel.kt::PackagesViewModel",
+        "feature/plusaddress/internal/src/main/kotlin/net/thunderbird/feature/plusaddress/internal/PlusAddressesViewModel.kt::PlusAddressesViewModel",
+        "feature/trips/internal/src/main/kotlin/net/thunderbird/feature/trips/internal/TravelSendersScreen.kt::TravelSendersViewModel",
+        "feature/trips/internal/src/main/kotlin/net/thunderbird/feature/trips/internal/TripsViewModel.kt::TripsViewModel",
     )
 
     val screensOutsideUiPackage = setOf(
@@ -40,6 +51,17 @@ internal object MviBaseline {
         "feature/onboarding/migration/thunderbird/src/main/kotlin/app/k9mail/feature/onboarding/migration/thunderbird/TbOnboardingMigrationManager.kt::OnboardingMigrationScreen",
         "feature/onboarding/migration/thunderbird/src/main/kotlin/app/k9mail/feature/onboarding/migration/thunderbird/TbOnboardingMigrationScreen.kt::TbOnboardingMigrationScreen",
         "legacy/ui/legacy/src/main/java/com/fsck/k9/activity/setup/AccountSetupComposition.kt::AccountSetupCompositionScreen",
+        // Fork features, from before upstream added this rule.
+        "feature/attachments/internal/src/main/kotlin/net/thunderbird/feature/attachments/internal/SenderAttachmentsScreen.kt::SenderAttachmentsScreen",
+        "feature/conversation/internal/src/main/kotlin/net/thunderbird/feature/conversation/internal/ConversationScreen.kt::ConversationScreen",
+        "feature/expiredmail/internal/src/main/kotlin/net/thunderbird/feature/expiredmail/internal/ExpiredMailScreen.kt::ExpiredMailScreen",
+        "feature/mailboxrules/internal/src/main/kotlin/net/thunderbird/feature/mailboxrules/internal/MailboxRulesScreen.kt::MailboxRulesScreen",
+        "feature/newsletter/internal/src/main/kotlin/net/thunderbird/feature/newsletter/internal/NewsletterSendersScreen.kt::NewsletterSendersScreen",
+        "feature/packages/internal/src/main/kotlin/net/thunderbird/feature/packages/internal/CarrierAccounts.kt::CarrierAccountsScreen",
+        "feature/packages/internal/src/main/kotlin/net/thunderbird/feature/packages/internal/PackagesScreen.kt::PackagesScreen",
+        "feature/plusaddress/internal/src/main/kotlin/net/thunderbird/feature/plusaddress/internal/PlusAddressesScreen.kt::PlusAddressesScreen",
+        "feature/trips/internal/src/main/kotlin/net/thunderbird/feature/trips/internal/TravelSendersScreen.kt::TravelSendersScreen",
+        "feature/trips/internal/src/main/kotlin/net/thunderbird/feature/trips/internal/TripsScreen.kt::TripsScreen",
     )
 
     val composablesTakingViewModel = setOf(

@@ -8,7 +8,7 @@ import org.koin.dsl.module
  * Binds the blocklist lookup and its updater. [BlocklistSettingsProvider], [BlocklistStore] and [BlocklistFetcher]
  * are bound by the platform and the app.
  */
-val featureBlocklistModule = module {
+val featureBlocklistDiModule = module {
     single { DefaultDomainBlocklist(settingsProvider = get()) } bind DomainBlocklist::class
     single {
         DefaultBlocklistUpdater(

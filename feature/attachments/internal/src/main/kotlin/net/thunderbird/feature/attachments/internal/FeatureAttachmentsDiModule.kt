@@ -8,7 +8,7 @@ import org.koin.dsl.module
  * Binds the attachments screen. [net.thunderbird.feature.attachments.SenderAttachmentRepository] is bound by the
  * app.
  */
-val featureAttachmentsModule = module {
+val featureAttachmentsDiModule = module {
     single<AttachmentsNavigation> { DefaultAttachmentsNavigation() }
     viewModel { SenderAttachmentsViewModel(repository = get(), clock = get()) }
 }

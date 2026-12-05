@@ -4,13 +4,9 @@ import kotlin.concurrent.Volatile
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
-import net.thunderbird.feature.impersonation.FirstTimeSenderChecker
 import net.thunderbird.feature.impersonation.Impersonation
 import net.thunderbird.feature.impersonation.ImpersonationChecker
 import net.thunderbird.feature.impersonation.KnownSendersSource
-import net.thunderbird.feature.impersonation.RecipientChecker
-import net.thunderbird.feature.impersonation.ReplyToChecker
-import org.koin.dsl.module
 
 /**
  * How long one reading of who the reader knows is used before it is read again. Long enough that opening message
@@ -74,20 +70,4 @@ internal class CachingImpersonationChecker(
     }
 
     private data class Sender(val name: String?, val address: String?)
-}
-
-/**
- * Binds the impersonation, reply-to, recipient and first-time sender checks. [KnownSendersSource] and
- * [net.thunderbird.feature.impersonation.StoredMailCounter] are bound by the app.
- */
-val featureImpersonationModule = module {
-    single<ImpersonationChecker> {
-        CachingImpersonationChecker(knownSendersSource = get(), clock = get())
-    }
-    single { Correspondents(knownSendersSource = get(), clock = get()) }
-    single<ReplyToChecker> { CorrespondentsReplyToChecker(correspondents = get()) }
-    single<RecipientChecker> { KnownSendersRecipientChecker(knownSendersSource = get()) }
-    single<FirstTimeSenderChecker> {
-        StoredMailFirstTimeSenderChecker(correspondents = get(), storedMailCounter = get())
-    }
 }

@@ -4,14 +4,14 @@ import com.fsck.k9.preferences.ExternalGlobalSettings
 import net.thunderbird.app.common.feature.settings.UnsubscribeExternalSettings
 import net.thunderbird.feature.newsletter.NewsletterActions
 import net.thunderbird.feature.newsletter.NewsletterSenderRepository
-import net.thunderbird.feature.newsletter.internal.featureNewsletterModule
+import net.thunderbird.feature.newsletter.internal.featureNewsletterDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
-internal val appCommonFeatureNewsletterModule = module {
-    includes(featureNewsletterModule)
+internal val appCommonFeatureNewsletterDiModule = module {
+    includes(featureNewsletterDiModule)
 
     factory<NewsletterSenderRepository> {
         LegacyNewsletterSenderRepository(

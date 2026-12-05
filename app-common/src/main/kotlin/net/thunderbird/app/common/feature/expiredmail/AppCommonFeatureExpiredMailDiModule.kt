@@ -1,12 +1,12 @@
 package net.thunderbird.app.common.feature.expiredmail
 
 import net.thunderbird.feature.expiredmail.ExpiredMailSource
-import net.thunderbird.feature.expiredmail.internal.featureExpiredMailModule
+import net.thunderbird.feature.expiredmail.internal.featureExpiredMailDiModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-internal val appCommonFeatureExpiredMailModule = module {
-    includes(featureExpiredMailModule)
+internal val appCommonFeatureExpiredMailDiModule = module {
+    includes(featureExpiredMailDiModule)
 
     factory<ExpiredMailSource> {
         LegacyExpiredMailSource(
