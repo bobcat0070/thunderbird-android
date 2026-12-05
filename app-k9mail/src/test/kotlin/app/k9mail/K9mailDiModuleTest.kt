@@ -106,7 +106,7 @@ class K9mailDiModuleTest {
     fun testModulesLoadWithoutConflictingDefinitions() {
         KoinApplication.init().apply {
             allowOverride(false)
-            modules(appModule)
+            modules(k9mailDiModule)
         }
     }
 }

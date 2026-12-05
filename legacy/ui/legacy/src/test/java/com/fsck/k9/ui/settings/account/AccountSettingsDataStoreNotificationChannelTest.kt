@@ -166,6 +166,8 @@ class AccountSettingsDataStoreNotificationChannelTest : K9RobolectricTest() {
             notificationController = mock(),
             messagingController = mock(),
             logger = TestLogger(),
+            pinnedFolderStore = mock(),
+            spamDigestSettingsRepository = mock(),
         )
         dataStore.putBoolean("always_show_cc_bcc", true)
         accountManager.updateSync(account.id) {

@@ -107,7 +107,7 @@ class ThunderbirdDiModuleTest {
     fun testModulesLoadWithoutConflictingDefinitions() {
         KoinApplication.init().apply {
             allowOverride(false)
-            modules(appModule)
+            modules(thunderbirdDiModule)
         }
     }
 }
