@@ -9,6 +9,7 @@ import com.fsck.k9.mailstore.senderDomainOf
 import com.fsck.k9.ui.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import net.thunderbird.feature.impersonation.ReplyToMismatch
+import net.thunderbird.feature.impersonation.SenderChecksChange
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.newsletter.StillMailing
 import net.thunderbird.feature.newsletter.UnsubscribeHistory
@@ -22,6 +23,11 @@ private val LIST_HEADERS = listOf("List-Id", "List-Post", "List-Unsubscribe")
  * The `Precedence` values bulk and list mail carries.
  */
 private val BULK_PRECEDENCE = setOf("bulk", "list", "junk")
+
+/**
+ * How many of the domains a sender's mail usually comes through are named; more would not fit the note.
+ */
+private const val USUAL_DOMAINS_SHOWN = 2
 
 /**
  * The message view's notes about a sender's history and where replies go: replies leaving for another domain, the
@@ -67,6 +73,28 @@ internal object SenderNotes {
             mismatch.replyToAddress,
             mismatch.senderDomain,
         )
+    }
+
+    /**
+     * Says how many earlier messages from the sender passed the sender checks, since when, and - when the server
+     * verified where this one came from and it is none of the usual places - where it came through instead.
+     */
+    @JvmStatic
+    fun senderChecksChangedText(context: Context, change: SenderChecksChange): String {
+        val since = DateUtils.formatDateTime(context, change.passingSince, DateUtils.FORMAT_SHOW_DATE)
+        val text = context.resources.getQuantityString(
+            R.plurals.message_view_sender_checks_changed,
+            change.earlierPasses,
+            change.earlierPasses,
+            since,
+        )
+        val usualDomains = change.usualSendingDomains
+        val cameThrough = change.sendingDomains.firstOrNull()
+            ?.takeIf { usualDomains.isNotEmpty() && change.sendingDomains.none { it in usualDomains } }
+            ?: return text
+
+        val usual = usualDomains.take(USUAL_DOMAINS_SHOWN).joinToString(", ")
+        return text + " " + context.getString(R.string.message_view_sender_checks_came_through, cameThrough, usual)
     }
 
     /**

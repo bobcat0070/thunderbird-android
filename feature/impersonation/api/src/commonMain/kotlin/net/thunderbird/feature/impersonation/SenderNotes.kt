@@ -50,3 +50,43 @@ public fun interface StoredMailCounter {
      */
     public fun countMailFrom(senderAddress: String, atMost: Int): Int
 }
+
+/**
+ * Every earlier message from a sender passed the sender checks, and the message being read failed them.
+ *
+ * A known sender's mail failing the checks for the first time is what a forged message from them looks like: the
+ * name and address are the ones the reader trusts, but the mail did not come from the servers that sender uses.
+ *
+ * @param earlierPasses how many earlier messages from the sender were checked and passed.
+ * @param passingSince when the oldest of those was sent, in milliseconds since the epoch.
+ * @param usualSendingDomains the domains the earlier messages were verified as coming through.
+ * @param sendingDomains the domains this message was verified as coming through; empty when none was.
+ */
+public data class SenderChecksChange(
+    val earlierPasses: Int,
+    val passingSince: Long,
+    val usualSendingDomains: List<String>,
+    val sendingDomains: List<String>,
+)
+
+/**
+ * Compares a message's sender checks with the earlier mail from its sender in the same account. Bound by the app.
+ *
+ * Calls read stored mail, so they belong off the main thread.
+ */
+public fun interface SenderChecksHistory {
+    /**
+     * Stored mail with exactly the same `Authentication-Results` headers is the message itself, or a copy of it in
+     * another folder, and is not counted as earlier mail.
+     *
+     * @param accountId the account the message is in.
+     * @param authenticationResults the message's `Authentication-Results` headers, in the order they appear.
+     * @return the change, or `null` when the account's server did not find the message failed DMARC, or when the
+     *   sender's earlier mail did not pass every time.
+     */
+    public fun checksChanged(
+        accountId: String,
+        senderAddress: String,
+        authenticationResults: List<String>,
+    ): SenderChecksChange?
+}

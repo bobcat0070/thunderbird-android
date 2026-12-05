@@ -339,6 +339,28 @@
             />
 
         <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/sender_checks_changed"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="2dp"
+            android:layout_marginEnd="8dp"
+            android:drawablePadding="4dp"
+            android:ellipsize="end"
+            android:maxLines="5"
+            android:textAppearance="?attr/textAppearanceLabelMedium"
+            android:textColor="?attr/colorError"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_security"
+            app:drawableTint="?attr/colorError"
+            app:layout_constraintEnd_toStartOf="@+id/menu_primary_action"
+            app:layout_constraintStart_toEndOf="@id/contact_picture"
+            app:layout_constraintTop_toBottomOf="@+id/reply_to_warning"
+            tools:text="All 12 earlier messages from this sender since Mar 3 passed the sender checks. This one failed them. It came through freemail.example, not supplier.example."
+            tools:visibility="visible"
+            />
+
+        <com.google.android.material.textview.MaterialTextView
             android:id="@+id/still_mailing"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -356,7 +378,7 @@
             app:drawableTint="?attr/colorError"
             app:layout_constraintEnd_toStartOf="@+id/menu_primary_action"
             app:layout_constraintStart_toEndOf="@id/contact_picture"
-            app:layout_constraintTop_toBottomOf="@+id/reply_to_warning"
+            app:layout_constraintTop_toBottomOf="@+id/sender_checks_changed"
             tools:text="You unsubscribed on Nov 3 - 18 days ago"
             tools:visibility="visible"
             />

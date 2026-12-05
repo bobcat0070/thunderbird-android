@@ -99,6 +99,8 @@ import com.fsck.k9.ui.messageview.SenderNotes;
 import net.thunderbird.feature.impersonation.FirstTimeSenderChecker;
 import net.thunderbird.feature.impersonation.ReplyToChecker;
 import net.thunderbird.feature.impersonation.ReplyToMismatch;
+import net.thunderbird.feature.impersonation.SenderChecksChange;
+import net.thunderbird.feature.impersonation.SenderChecksHistory;
 import net.thunderbird.feature.newsletter.StillMailing;
 import net.thunderbird.feature.newsletter.UnsubscribeFollowUp;
 import net.thunderbird.feature.newsletter.UnsubscribeHistory;
@@ -147,6 +149,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
     private MaterialTextView breachNoticeView;
     private MaterialTextView qrCodeLinkView;
     private MaterialTextView replyToWarningView;
+    private MaterialTextView senderChecksChangedView;
     private MaterialTextView stillMailingView;
     private MaterialTextView firstTimeSenderView;
     private String currentSenderNotesCheck;
@@ -205,6 +208,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         breachNoticeView = findViewById(R.id.breach_notice);
         qrCodeLinkView = findViewById(R.id.qr_code_link);
         replyToWarningView = findViewById(R.id.reply_to_warning);
+        senderChecksChangedView = findViewById(R.id.sender_checks_changed);
         stillMailingView = findViewById(R.id.still_mailing);
         firstTimeSenderView = findViewById(R.id.first_time_sender);
         verificationCodeView = findViewById(R.id.verification_code);
@@ -389,15 +393,17 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
 
     /**
      * Says what the sender's history and the message's Reply-To tell: that replies would go to another domain, that
-     * the sender kept mailing after the reader unsubscribed, or that this is the first mail from the address.
+     * the sender's mail always passed the sender checks and this one did not, that the sender kept mailing after the
+     * reader unsubscribed, or that this is the first mail from the address.
      *
-     * Mailing lists get neither the Reply-To nor the first-mail note: lists set their own Reply-To and newsletters
-     * come from new addresses all the time. The first-mail note is left out when the unsubscribe one is shown, which
+     * Mailing lists get none of the Reply-To, sender check or first-mail notes: lists set their own Reply-To, rewrite
+     * the messages they pass on, and newsletters come from new addresses all the time. The first-mail note is left out when the unsubscribe one is shown, which
      * says more. Worked out off the main thread, because each may read stored mail, and only shown if the header still
      * shows the same message by the time the answer arrives.
      */
     private void showSenderNotes(Message message, LegacyAccount account, Address fromAddress) {
         replyToWarningView.setVisibility(View.GONE);
+        senderChecksChangedView.setVisibility(View.GONE);
         stillMailingView.setVisibility(View.GONE);
         stillMailingView.setOnClickListener(null);
         firstTimeSenderView.setVisibility(View.GONE);
@@ -410,6 +416,8 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         String senderAddress = fromAddress.getAddress();
         boolean isMailingList = SenderNotes.isMailingList(message);
         List<String> replyTo = SenderNotes.replyToAddresses(message);
+        List<String> authenticationResults = authenticationResults(message);
+        String accountId = accountUuid;
         Long receivedAt = SenderNotes.receivedAt(message);
         Long spamFolderId = account.getSpamFolderId();
         boolean canMarkSpam = spamFolderId != null && !(message instanceof LocalMessage &&
@@ -420,11 +428,13 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         markVerificationExecutor.execute(() -> {
             ReplyToMismatch mismatch = isMailingList ? null :
                     DI.get(ReplyToChecker.class).check(senderAddress, replyTo);
+            SenderChecksChange checksChange = isMailingList ? null :
+                    DI.get(SenderChecksHistory.class).checksChanged(accountId, senderAddress, authenticationResults);
             StillMailing stillMailing = receivedAt == null ? null :
                     DI.get(UnsubscribeFollowUp.class).check(senderAddress, receivedAt);
             boolean isFirstMail = !isMailingList && stillMailing == null &&
                     DI.get(FirstTimeSenderChecker.class).isFirstMail(senderAddress);
-            if (mismatch == null && stillMailing == null && !isFirstMail) {
+            if (mismatch == null && checksChange == null && stillMailing == null && !isFirstMail) {
                 return;
             }
 
@@ -435,6 +445,10 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
                 if (mismatch != null) {
                     replyToWarningView.setText(SenderNotes.replyToText(getContext(), mismatch));
                     replyToWarningView.setVisibility(View.VISIBLE);
+                }
+                if (checksChange != null) {
+                    senderChecksChangedView.setText(SenderNotes.senderChecksChangedText(getContext(), checksChange));
+                    senderChecksChangedView.setVisibility(View.VISIBLE);
                 }
                 if (stillMailing != null) {
                     showStillMailing(stillMailing, canMarkSpam);

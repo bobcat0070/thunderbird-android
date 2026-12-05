@@ -3,6 +3,7 @@ package net.thunderbird.app.common.feature.spamdigest
 import androidx.work.WorkerParameters
 import com.fsck.k9.preferences.ExternalGlobalSettings
 import net.thunderbird.app.common.feature.impersonation.LegacyKnownSendersSource
+import net.thunderbird.app.common.feature.impersonation.LegacySenderChecksHistory
 import net.thunderbird.app.common.feature.impersonation.LegacyStoredMailCounter
 import net.thunderbird.app.common.feature.impersonation.SharedPreferencesVerifiedSenderDomainStore
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainScanner
@@ -10,6 +11,7 @@ import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainStor
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsScheduler
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsWorker
 import net.thunderbird.feature.impersonation.KnownSendersSource
+import net.thunderbird.feature.impersonation.SenderChecksHistory
 import net.thunderbird.feature.impersonation.StoredMailCounter
 import net.thunderbird.feature.impersonation.internal.featureImpersonationDiModule
 import net.thunderbird.feature.spamdigest.SpamAlertNotifier
@@ -37,6 +39,13 @@ internal val appCommonFeatureSpamDigestDiModule = module {
     }
     factory<StoredMailCounter> {
         LegacyStoredMailCounter(accountManager = get(), messageStoreManager = get())
+    }
+    factory<SenderChecksHistory> {
+        LegacySenderChecksHistory(
+            accountManager = get(),
+            messageStoreManager = get(),
+            authenticationServerTrust = get(),
+        )
     }
     single<VerifiedSenderDomainStore> { SharedPreferencesVerifiedSenderDomainStore(context = androidContext()) }
     factory { VerifiedSenderDomainScanner(accountManager = get(), messageStoreManager = get()) }
