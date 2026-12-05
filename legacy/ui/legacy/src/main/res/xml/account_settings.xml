@@ -31,6 +31,14 @@
         android:key="composing"
         android:title="@string/account_settings_composition"/>
 
+    <Preference
+        android:icon="@drawable/ic_inbox"
+        android:key="mailbox_storage"
+        android:selectable="false"
+        android:title="@string/account_settings_mailbox_storage"
+        app:isPreferenceVisible="false"
+        />
+
 
     <!-- TODO: Replace with Jetpack Compose settings in #11723 and #11724 -->
     <PreferenceScreen

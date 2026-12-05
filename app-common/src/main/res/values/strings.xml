@@ -3,4 +3,6 @@
     <string name="spam_digest_work_notification">Sending the spam digest</string>
     <string name="spam_alert_title">Mail from someone you know went to spam</string>
     <string name="spam_alert_text"><xliff:g id="sender">%1$s</xliff:g>: <xliff:g id="subject">%2$s</xliff:g></string>
+    <string name="mailbox_nearly_full_title">Mailbox nearly full</string>
+    <string name="mailbox_nearly_full_text"><xliff:g id="percent" example="92">%1$d</xliff:g>%% of <xliff:g id="limit" example="15 GB">%2$s</xliff:g> used. Delete or archive some mail: once the mailbox is full, mail sent to you bounces.</string>
 </resources>

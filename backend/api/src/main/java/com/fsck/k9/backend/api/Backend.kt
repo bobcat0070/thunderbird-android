@@ -126,6 +126,14 @@ interface Backend {
     @Throws(MessagingException::class)
     fun searchAllFoldersFromSender(address: String): Map<String, List<String>>? = null
 
+    /**
+     * Asks the server how much of its storage limit the mailbox uses.
+     *
+     * @return the quota, or `null` when this server does not report one.
+     */
+    @Throws(MessagingException::class)
+    fun fetchStorageQuota(): StorageQuota? = null
+
     @Throws(MessagingException::class)
     fun fetchPart(folderServerId: String, messageServerId: String, part: Part, bodyFactory: BodyFactory)
 

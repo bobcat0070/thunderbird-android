@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
+import android.text.format.Formatter
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -34,6 +36,8 @@ import com.fsck.k9.notification.NotificationChannelManager
 import com.fsck.k9.notification.NotificationChannelManager.ChannelType
 import com.fsck.k9.notification.NotificationSettingsUpdater
 import androidx.preference.MultiSelectListPreference
+import com.fsck.k9.mailstore.MailboxStorageStore
+import com.fsck.k9.mailstore.percentUsed
 import app.k9mail.legacy.ui.folder.FolderNameFormatter
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.extensions.withArguments
@@ -72,6 +76,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFr
     private val vibrator: Vibrator by inject()
     private val appNameProvider: AppNameProvider by inject()
     private val spamDigestRunPreferences: SpamDigestRunPreferences by inject()
+    private val mailboxStorageStore: MailboxStorageStore by inject()
 
     private val accountManager: LegacyAccountManager by inject()
 
@@ -122,6 +127,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFr
         initializeFolderSettings(account.id)
         initializeNotifications(account)
         initializeSpamDigestExactAlarm()
+        initializeMailboxStorage(account.id)
         spamDigestRunPreferences.initialize(this)
     }
 
@@ -445,6 +451,24 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFr
      * Offers to allow exact alarms while they are not allowed, since without them the digest's alarm may go off up to
      * an hour after the chosen time. The digest reschedules itself as soon as they are allowed.
      */
+    /**
+     * Shows how much of the mailbox's storage limit is used, when the server reported one; hidden otherwise.
+     */
+    private fun initializeMailboxStorage(accountId: AccountId) {
+        val checked = mailboxStorageStore.latest(accountId.toString()) ?: return
+        val context = requireContext()
+        findPreference<Preference>(PREFERENCE_MAILBOX_STORAGE)?.apply {
+            summary = getString(
+                R.string.account_settings_mailbox_storage_summary,
+                Formatter.formatShortFileSize(context, checked.quota.usedBytes),
+                Formatter.formatShortFileSize(context, checked.quota.limitBytes),
+                checked.quota.percentUsed(),
+                DateUtils.formatDateTime(context, checked.checkedAt, DateUtils.FORMAT_SHOW_DATE),
+            )
+            isVisible = true
+        }
+    }
+
     private fun initializeSpamDigestExactAlarm() {
         findPreference<Preference>(PREFERENCE_SPAM_DIGEST_EXACT_ALARM)?.onClick {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -598,6 +622,7 @@ class AccountSettingsFragment : PreferenceFragmentCompat(), ConfirmationDialogFr
         private const val PREFERENCE_SENT_FOLDER = "sent_folder"
         private const val PREFERENCE_SPAM_FOLDER = "spam_folder"
         private const val PREFERENCE_SPAM_DIGEST_EXACT_ALARM = "spam_digest_exact_alarm"
+        private const val PREFERENCE_MAILBOX_STORAGE = "mailbox_storage"
         private const val PREFERENCE_TRASH_FOLDER = "trash_folder"
         private const val PREFERENCE_NOTIFICATION_SOUND = "account_ringtone"
         private const val PREFERENCE_NOTIFICATION_LIGHT = "notification_light"

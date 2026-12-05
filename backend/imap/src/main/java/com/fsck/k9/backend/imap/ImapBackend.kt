@@ -4,6 +4,7 @@ import com.fsck.k9.backend.api.Backend
 import com.fsck.k9.backend.api.BackendPusher
 import com.fsck.k9.backend.api.BackendPusherCallback
 import com.fsck.k9.backend.api.BackendStorage
+import com.fsck.k9.backend.api.StorageQuota
 import com.fsck.k9.backend.api.SyncConfig
 import com.fsck.k9.backend.api.SyncListener
 import com.fsck.k9.mail.BodyFactory
@@ -20,6 +21,11 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.folder.api.FolderPathDelimiter
+
+/**
+ * The unit IMAP counts storage in (RFC 9208).
+ */
+private const val KIBIBYTE = 1024L
 
 class ImapBackend(
     private val accountId: String,
@@ -163,6 +169,12 @@ class ImapBackend(
             part = part,
             bodyFactory = bodyFactory,
         )
+    }
+
+    override fun fetchStorageQuota(): StorageQuota? {
+        return imapStore.getStorageQuota()?.let { quota ->
+            StorageQuota(usedBytes = quota.usedKibibytes * KIBIBYTE, limitBytes = quota.limitKibibytes * KIBIBYTE)
+        }
     }
 
     override fun findByMessageId(folderServerId: String, messageId: String): String? {

@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
 import net.thunderbird.app.common.feature.LoggerLifecycleObserver
 import net.thunderbird.app.common.feature.blocklist.DomainBlocklistScheduler
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsScheduler
+import net.thunderbird.app.common.feature.mailboxstorage.MailboxStorageMessagingListener
 import net.thunderbird.app.common.feature.mailscan.RecentMailDownloadScheduler
 import net.thunderbird.app.common.feature.spamdigest.PendingSpamDigestImport
 import net.thunderbird.app.common.feature.spamdigest.SpamArrivalMessagingListener
@@ -72,6 +73,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val domainBlocklistScheduler: DomainBlocklistScheduler by inject()
     private val generalSettingsManager: GeneralSettingsManager by inject()
     private val spamArrivalMessagingListener: SpamArrivalMessagingListener by inject()
+    private val mailboxStorageMessagingListener: MailboxStorageMessagingListener by inject()
     private val spamDigestCatchUpListener: SpamDigestCatchUpListener by inject()
     private val pendingSpamDigestImport: PendingSpamDigestImport by inject()
     private val accountManager: LegacyAccountManager by inject()
@@ -106,6 +108,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         }
         messagingController.addListener(spamArrivalMessagingListener)
         messagingController.addListener(spamDigestCatchUpListener)
+        messagingController.addListener(mailboxStorageMessagingListener)
         val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(ExceptionHandler(originalHandler, logger, syncDebugFileLogSink))
 

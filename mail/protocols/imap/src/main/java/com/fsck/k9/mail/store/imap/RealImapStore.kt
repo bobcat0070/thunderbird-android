@@ -81,6 +81,18 @@ internal open class RealImapStore(
         }
     }
 
+    @Throws(MessagingException::class)
+    override fun getStorageQuota(): ImapStorageQuota? {
+        val connection = getConnection()
+        try {
+            if (!connection.hasCapability(Capabilities.QUOTA)) return null
+
+            return parseStorageQuota(connection.executeSimpleCommand(Commands.GETQUOTAROOT_INBOX))
+        } finally {
+            releaseConnection(connection)
+        }
+    }
+
     private fun buildCombinedPrefix(): String? {
         val pathPrefix = pathPrefix ?: return null
 

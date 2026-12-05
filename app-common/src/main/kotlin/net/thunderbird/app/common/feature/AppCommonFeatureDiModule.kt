@@ -12,6 +12,7 @@ import net.thunderbird.app.common.feature.expiredmail.appCommonFeatureExpiredMai
 import net.thunderbird.app.common.feature.funding.appCommonFeatureFundingDiModule
 import net.thunderbird.app.common.feature.mail.appCommonFeatureMailDiModule
 import net.thunderbird.app.common.feature.mailboxrules.appCommonFeatureMailboxRulesDiModule
+import net.thunderbird.app.common.feature.mailboxstorage.appCommonFeatureMailboxStorageDiModule
 import net.thunderbird.app.common.feature.newsletter.appCommonFeatureNewsletterDiModule
 import net.thunderbird.app.common.feature.packages.appCommonFeaturePackagesDiModule
 import net.thunderbird.app.common.feature.plusaddress.appCommonFeaturePlusAddressDiModule
@@ -39,6 +40,7 @@ internal val appCommonFeatureDiModule = module {
     includes(featureMailMessageComposerDiModule)
     includes(featureThundermailCommonDiModule)
     includes(appCommonFeatureSpamDigestDiModule)
+    includes(appCommonFeatureMailboxStorageDiModule)
     includes(appCommonFeatureNewsletterDiModule)
     includes(appCommonFeatureAttachmentsDiModule)
     includes(appCommonFeaturePackagesDiModule)

@@ -24,6 +24,14 @@ interface ImapStore {
 
     fun fetchImapPrefix()
 
+    /**
+     * Asks the server how much of its storage limit the mailbox uses.
+     *
+     * @return the quota the INBOX counts against, or `null` when the server does not support quotas or sets none.
+     */
+    @Throws(MessagingException::class)
+    fun getStorageQuota(): ImapStorageQuota? = null
+
     companion object : ImapStoreFactory {
         override fun create(
             serverSettings: ServerSettings,
