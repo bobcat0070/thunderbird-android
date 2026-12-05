@@ -20,6 +20,7 @@ import net.thunderbird.backend.graph.command.CommandDelete
 import net.thunderbird.backend.graph.command.CommandDownloadMessage
 import net.thunderbird.backend.graph.command.CommandMoveOrCopy
 import net.thunderbird.backend.graph.command.CommandRefreshFolderList
+import net.thunderbird.backend.graph.command.CommandReportJunk
 import net.thunderbird.backend.graph.command.CommandSearch
 import net.thunderbird.backend.graph.command.CommandSendMessage
 import net.thunderbird.backend.graph.command.CommandSetFlag
@@ -29,6 +30,7 @@ import net.thunderbird.backend.graph.command.GraphContactSync
 import net.thunderbird.backend.graph.command.GraphContactUpdate
 import net.thunderbird.backend.graph.command.GraphSync
 import net.thunderbird.backend.graph.command.ID_FORMAT_IMMUTABLE
+import net.thunderbird.backend.graph.command.reportActionForMove
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.mail.folder.api.FolderPathDelimiter
@@ -59,6 +61,7 @@ class GraphBackend internal constructor(
     private val commandDownloadMessage = CommandDownloadMessage(backendStorage, client)
     private val commandSetFlag = CommandSetFlag(client)
     private val commandMoveOrCopy = CommandMoveOrCopy(client)
+    private val commandReportJunk = CommandReportJunk(client, logger)
     private val commandDelete = CommandDelete(client)
     private val commandSendMessage = CommandSendMessage(client)
     private val commandSearch = CommandSearch(client)
@@ -160,15 +163,21 @@ class GraphBackend internal constructor(
         sourceFolderServerId: String,
         targetFolderServerId: String,
         messageServerIds: List<String>,
-    ): Map<String, String> = commandMoveOrCopy.moveMessages(targetFolderServerId, messageServerIds)
-        .also { recheckIdsAfterRelocation(sourceFolderServerId, targetFolderServerId) }
+    ): Map<String, String> {
+        reportJunkForMove(sourceFolderServerId, targetFolderServerId, messageServerIds)
+        return commandMoveOrCopy.moveMessages(targetFolderServerId, messageServerIds)
+            .also { recheckIdsAfterRelocation(sourceFolderServerId, targetFolderServerId) }
+    }
 
     override fun moveMessagesAndMarkAsRead(
         sourceFolderServerId: String,
         targetFolderServerId: String,
         messageServerIds: List<String>,
-    ): Map<String, String> = commandMoveOrCopy.moveMessagesAndMarkAsRead(targetFolderServerId, messageServerIds)
-        .also { recheckIdsAfterRelocation(sourceFolderServerId, targetFolderServerId) }
+    ): Map<String, String> {
+        reportJunkForMove(sourceFolderServerId, targetFolderServerId, messageServerIds)
+        return commandMoveOrCopy.moveMessagesAndMarkAsRead(targetFolderServerId, messageServerIds)
+            .also { recheckIdsAfterRelocation(sourceFolderServerId, targetFolderServerId) }
+    }
 
     override fun copyMessages(
         sourceFolderServerId: String,
@@ -176,6 +185,19 @@ class GraphBackend internal constructor(
         messageServerIds: List<String>,
     ): Map<String, String> = commandMoveOrCopy.copyMessages(targetFolderServerId, messageServerIds)
         .also { recheckIdsAfterRelocation(sourceFolderServerId, targetFolderServerId) }
+
+    /**
+     * Tells Microsoft's junk filter what a move into or out of Junk Email means, before the messages leave the folder
+     * they were reported from. A copy reports nothing: the message is still where it was.
+     */
+    private fun reportJunkForMove(
+        sourceFolderServerId: String,
+        targetFolderServerId: String,
+        messageServerIds: List<String>,
+    ) {
+        val action = backendStorage.reportActionForMove(sourceFolderServerId, targetFolderServerId) ?: return
+        commandReportJunk.report(action, messageServerIds)
+    }
 
     /**
      * Has the ids of the destination folder converted again before its next sync, when the messages came out of

@@ -48,6 +48,25 @@ internal class CommandRefreshFolderList(
             deleteFolders(oldFolderServerIds - currentFolderServerIds)
         }
 
+        rememberJunkFolders(wellKnownTypes)
+
         return FOLDER_DEFAULT_PATH_DELIMITER
     }
+
+    /**
+     * Keeps the ids of Junk Email and Deleted Items, so a move can tell whether it reports a message as junk.
+     */
+    private fun rememberJunkFolders(wellKnownTypes: Map<String, FolderType>) {
+        for ((type, extraName) in JUNK_FOLDER_EXTRAS) {
+            val folderId = wellKnownTypes.entries.firstOrNull { it.value == type }?.key ?: continue
+            if (backendStorage.getExtraString(extraName) != folderId) {
+                backendStorage.setExtraString(extraName, folderId)
+            }
+        }
+    }
 }
+
+private val JUNK_FOLDER_EXTRAS = listOf(
+    FolderType.SPAM to EXTRA_JUNK_FOLDER_ID,
+    FolderType.TRASH to EXTRA_DELETED_ITEMS_FOLDER_ID,
+)

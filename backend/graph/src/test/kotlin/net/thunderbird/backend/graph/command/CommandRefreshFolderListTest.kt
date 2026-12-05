@@ -43,6 +43,24 @@ class CommandRefreshFolderListTest {
     }
 
     @Test
+    fun `Junk Email and Deleted Items should be remembered for spam reports`() {
+        enqueueTopLevelFolders(
+            """{"id":"inbox-id","displayName":"Inbox","childFolderCount":0}""",
+            """{"id":"junk-id","displayName":"Junk Email","childFolderCount":0}""",
+            """{"id":"deleted-id","displayName":"Deleted Items","childFolderCount":0}""",
+        )
+        enqueueWellKnownFolders(
+            inboxId = "inbox-id",
+            responses = mapOf("junkemail" to (200 to "junk-id"), "deleteditems" to (200 to "deleted-id")),
+        )
+
+        createTestSubject().refreshFolderList()
+
+        assertThat(backendStorage.getExtraString(EXTRA_JUNK_FOLDER_ID)).isEqualTo("junk-id")
+        assertThat(backendStorage.getExtraString(EXTRA_DELETED_ITEMS_FOLDER_ID)).isEqualTo("deleted-id")
+    }
+
+    @Test
     fun `nested folders should be fetched and named by their full path`() {
         enqueueTopLevelFolders("""{"id":"parent-id","displayName":"Projects","childFolderCount":1}""")
         // One batched request per level of nesting.
