@@ -3,12 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "app.k9mail.core.android.common"
+    namespace = "net.thunderbird.core.android.common"
 }
 
 dependencies {
     api(projects.core.common)
 
+    implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.webkit)
 
     testImplementation(projects.core.testing)

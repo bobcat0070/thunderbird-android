@@ -18,6 +18,7 @@ import android.widget.FrameLayout
 import android.widget.PopupWindow
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
+import androidx.annotation.GuardedBy
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.view.ActionMode
@@ -63,18 +64,11 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.Observer
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import app.k9mail.core.android.common.contact.ContactRepository
-import com.fsck.k9.controller.UnifiedFolderSynchronizer
-import net.thunderbird.components.ui.bolt.atom.DividerHorizontal
-import net.thunderbird.components.ui.bolt.atom.Surface
-import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
-import net.thunderbird.components.ui.bolt.atom.text.TextLabelMedium
 import app.k9mail.feature.launcher.FeatureLauncherActivity
 import app.k9mail.feature.launcher.FeatureLauncherTarget
 import app.k9mail.legacy.message.controller.MessageReference
@@ -85,6 +79,7 @@ import com.fsck.k9.K9
 import com.fsck.k9.activity.FolderInfoHolder
 import com.fsck.k9.activity.MessageSearchActivity
 import com.fsck.k9.controller.MessagingControllerWrapper
+import com.fsck.k9.controller.UnifiedFolderSynchronizer
 import com.fsck.k9.fragment.ConfirmationDialogFragment
 import com.fsck.k9.fragment.ConfirmationDialogFragment.ConfirmationDialogFragmentListener
 import com.fsck.k9.helper.Utility
@@ -123,34 +118,42 @@ import java.util.concurrent.Future
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import androidx.annotation.GuardedBy
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.outcome.Outcome
+import net.thunderbird.components.ui.bolt.atom.ClickableSurface
+import net.thunderbird.components.ui.bolt.atom.DividerHorizontal
+import net.thunderbird.components.ui.bolt.atom.Surface
+import net.thunderbird.components.ui.bolt.atom.icon.Icon
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyLarge
+import net.thunderbird.components.ui.bolt.atom.text.TextLabelMedium
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.android.account.Expunge
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.core.android.common.contact.ContactRepository
+import net.thunderbird.core.android.common.lifecycle.observe
 import net.thunderbird.core.android.network.ConnectivityManager
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
-import net.thunderbird.components.core.logging.Logger
-import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
-import net.thunderbird.components.ui.bolt.atom.ClickableSurface
-import net.thunderbird.components.ui.bolt.atom.icon.Icon
-import net.thunderbird.components.ui.bolt.atom.icon.Icons
-import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
 import net.thunderbird.core.ui.theme.api.FeatureThemeProvider
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
-import net.thunderbird.feature.changelog.internal.RecentChangesViewModel
+import net.thunderbird.feature.changelog.internal.ui.RecentChangesContract
+import net.thunderbird.feature.changelog.internal.ui.RecentChangesViewModel
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.list.domain.model.SortCriteria
 import net.thunderbird.feature.mail.message.list.domain.model.SortType
@@ -555,7 +558,9 @@ class MessageListFragment :
         return coordinatorLayout ?: error("Coordinator layout not initialized")
     }
 
-    private val shouldShowRecentChangesHintObserver = Observer<Boolean> { showRecentChangesHint ->
+    private var recentChangesHintJob: Job? = null
+
+    private fun onShowRecentChangesHint(showRecentChangesHint: Boolean) {
         val recentChangesSnackbarVisible = recentChangesSnackbar.isShown
         if (showRecentChangesHint && !recentChangesSnackbarVisible) {
             recentChangesSnackbar.show()
@@ -574,18 +579,20 @@ class MessageListFragment :
                 object : BaseCallback<Snackbar>() {
                     override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                         if (event == DISMISS_EVENT_SWIPE || event == DISMISS_EVENT_TIMEOUT) {
-                            recentChangesViewModel.onRecentChangesHintDismissed()
+                            recentChangesViewModel.event(RecentChangesContract.Event.OnRecentChangesHintDismissed)
                         }
                     }
                 },
             )
 
-        recentChangesViewModel.shouldShowRecentChangesHint
-            .observe(viewLifecycleOwner, shouldShowRecentChangesHintObserver)
+        recentChangesHintJob = recentChangesViewModel.state
+            .map { it.showRecentChangesHint }
+            .distinctUntilChanged()
+            .observe(viewLifecycleOwner) { onShowRecentChangesHint(it) }
     }
 
     private fun launchRecentChangesActivity() {
-        recentChangesViewModel.shouldShowRecentChangesHint.removeObserver(shouldShowRecentChangesHintObserver)
+        recentChangesHintJob?.cancel()
         FeatureLauncherActivity.launch(
             context = requireContext(),
             target = FeatureLauncherTarget.Changelog(changeLogMode = ChangeLogMode.RECENT_CHANGES),
@@ -2433,6 +2440,7 @@ class MessageListFragment :
                     )
                 }
             }
+            .flowOn(Dispatchers.Default) // otherwise mapping occurs on main
     }
 
     // endregion [ Legacy Message List Bridge methods ]

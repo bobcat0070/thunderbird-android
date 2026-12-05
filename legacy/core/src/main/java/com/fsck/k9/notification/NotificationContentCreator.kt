@@ -1,7 +1,6 @@
 package com.fsck.k9.notification
 
 import android.text.SpannableStringBuilder
-import app.k9mail.core.android.common.contact.ContactRepository
 import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType
 import com.fsck.k9.helper.MessageHelper
 import com.fsck.k9.mail.Address
@@ -9,6 +8,7 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.message.extractors.findVerificationCode
 import com.fsck.k9.message.html.hostOf
 import com.fsck.k9.mailstore.LocalMessage
+import net.thunderbird.core.android.common.contact.ContactRepository
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.feature.blocklist.BlocklistKind
 import net.thunderbird.feature.blocklist.DomainBlocklist

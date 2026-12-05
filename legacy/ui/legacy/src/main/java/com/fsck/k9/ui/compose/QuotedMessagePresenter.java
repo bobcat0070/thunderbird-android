@@ -6,7 +6,7 @@ import java.util.Map;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
-import app.k9mail.core.android.common.compat.BundleCompat;
+import net.thunderbird.core.android.common.compat.BundleCompat;
 import net.thunderbird.core.android.account.LegacyAccount;
 import net.thunderbird.core.android.account.MessageFormat;
 import app.k9mail.legacy.di.DI;
@@ -33,7 +33,7 @@ import net.thunderbird.legacy.logging.Log;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 
 
-public class QuotedMessagePresenter {
+public class QuotedMessagePresenter implements QuotedTextState {
     private static final String TAG = "QuotedMessagePresenter";
 
     private static final String STATE_KEY_HTML_QUOTE = "state:htmlQuote";
@@ -390,14 +390,17 @@ public class QuotedMessagePresenter {
         messageCompose.loadQuotedTextForEdit();
     }
 
+    @Override
     public boolean includeQuotedText() {
         return quotedTextMode == QuotedTextMode.SHOW;
     }
 
+    @Override
     public boolean isForcePlainText() {
         return forcePlainText;
     }
 
+    @Override
     public boolean isQuotedTextText() {
         return quotedTextFormat == SimpleMessageFormat.TEXT;
     }

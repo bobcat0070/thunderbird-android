@@ -51,6 +51,8 @@ import com.fsck.k9.view.MessageWebView
 import com.fsck.k9.view.MessageWebView.OnPageFinishedListener
 import com.fsck.k9.view.WebViewConfigProvider
 import com.google.android.material.textview.MaterialTextView
+import kotlin.contracts.ExperimentalContracts
+import kotlin.contracts.contract
 import net.thunderbird.core.android.contact.ContactIntentHelper
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
@@ -162,7 +164,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
         linkUrl: String?,
         showCopyLinkTextItem: Boolean = true,
     ) {
-        if (linkUrl == null) return
+        if (linkUrl == null || !supportsContextMenu(linkUrl)) return
 
         val listener = MenuItem.OnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -193,7 +195,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
             true
         }
 
-        menu.setHeaderTitle(linkUrl)
+        menu.setHeaderTitle(contextMenuTitle(linkUrl))
 
         if (!linkUrl.startsWith("file:")) {
             menu.add(
@@ -229,7 +231,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
     }
 
     private fun createImageMenu(menu: ContextMenu, imageUrl: String?) {
-        if (imageUrl == null) return
+        if (imageUrl == null || !supportsContextMenu(imageUrl)) return
 
         val imageUri = Uri.parse(imageUrl)
         val attachmentViewInfo = getAttachmentViewInfoIfCidUri(imageUri)
@@ -267,7 +269,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
         if (inlineImage) {
             menu.setHeaderTitle(R.string.webview_contextmenu_image_title)
         } else {
-            menu.setHeaderTitle(imageUrl)
+            menu.setHeaderTitle(contextMenuTitle(imageUrl))
         }
 
         menu.add(
@@ -308,7 +310,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
     }
 
     private fun createPhoneNumberMenu(menu: ContextMenu, phoneNumber: String?) {
-        if (phoneNumber == null) return
+        if (phoneNumber == null || !supportsContextMenu(phoneNumber)) return
 
         val listener = MenuItem.OnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -331,7 +333,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
             true
         }
 
-        menu.setHeaderTitle(phoneNumber)
+        menu.setHeaderTitle(contextMenuTitle(phoneNumber))
 
         menu.add(
             Menu.NONE,
@@ -356,7 +358,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
     }
 
     private fun createEmailMenu(menu: ContextMenu, email: String?) {
-        if (email == null) return
+        if (email == null || !supportsContextMenu(email)) return
 
         val listener = MenuItem.OnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -381,7 +383,7 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
             true
         }
 
-        menu.setHeaderTitle(email)
+        menu.setHeaderTitle(contextMenuTitle(email))
 
         menu.add(
             Menu.NONE,
@@ -671,5 +673,23 @@ class MessageContainerView(context: Context, attrs: AttributeSet?) :
 
         // DownloadManager only supports http and https URIs
         private val supportedDownloadUriSchemes = setOf("http", "https")
+    }
+}
+
+private const val MAX_CONTEXT_MENU_TITLE_LENGTH = 500
+private const val MAX_CONTEXT_MENU_URL_LENGTH = 100_000
+
+// We want to avoid showing actions when the system can't meaningfully handle them.
+// This includes `data:` URLs and URLs so long they crash or fail when copied to clipboard, etc.
+internal fun supportsContextMenu(url: String) =
+    url.length <= MAX_CONTEXT_MENU_URL_LENGTH &&
+        !url.startsWith("data:", ignoreCase = true)
+
+// Aside from being a UX issue, long titles can crash dialogs, and so we truncate them.
+internal fun contextMenuTitle(text: String): String {
+    return if (text.length > MAX_CONTEXT_MENU_TITLE_LENGTH) {
+        text.take(MAX_CONTEXT_MENU_TITLE_LENGTH) + "…"
+    } else {
+        text
     }
 }

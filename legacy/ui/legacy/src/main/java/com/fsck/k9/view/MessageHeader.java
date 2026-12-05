@@ -37,7 +37,7 @@ import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType;
 import com.fsck.k9.FontSizes;
 import com.fsck.k9.K9;
 import com.fsck.k9.activity.misc.ContactPicture;
-import app.k9mail.core.android.common.contact.ContactRepository;
+import net.thunderbird.core.android.common.contact.ContactRepository;
 import com.fsck.k9.contacts.ContactPictureLoader;
 import com.fsck.k9.contacts.GravatarLoader;
 import com.fsck.k9.ui.messageview.DeliveryAddressExtractor;

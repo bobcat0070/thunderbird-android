@@ -1,0 +1,264 @@
+package net.thunderbird.feature.debug.settings.ui.notification
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import kotlin.reflect.KClass
+import kotlinx.collections.immutable.ImmutableList
+import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
+import net.thunderbird.components.ui.bolt.atom.button.ButtonText
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
+import net.thunderbird.components.ui.bolt.molecule.input.SelectInput
+import net.thunderbird.components.ui.bolt.molecule.input.TextInput
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
+import net.thunderbird.feature.account.profile.AccountProfile
+import net.thunderbird.feature.debug.settings.R
+import net.thunderbird.feature.debug.settings.ui.DebugSubSection
+import net.thunderbird.feature.debug.settings.ui.notification.DebugNotificationSectionContract.Event
+import net.thunderbird.feature.debug.settings.ui.notification.DebugNotificationSectionContract.ViewModel
+import net.thunderbird.feature.notification.api.content.MailNotification
+import net.thunderbird.feature.notification.api.content.Notification
+import org.koin.compose.viewmodel.koinViewModel
+
+private const val UUID_MAX_CHAR_DISPLAY = 4
+
+@Composable
+internal fun DebugNotificationSection(
+    modifier: Modifier = Modifier,
+    viewModel: ViewModel = koinViewModel<DebugNotificationSectionViewModel>(),
+) {
+    val (state, dispatchEvent) = viewModel.observeWithoutEffect()
+
+    DebugNotificationSection(
+        state = state.value,
+        modifier = modifier,
+        onAccountSelect = { account ->
+            dispatchEvent(Event.SelectAccount(account))
+        },
+        onOptionChange = { notificationType ->
+            dispatchEvent(Event.SelectNotificationType(notificationType))
+        },
+        onTriggerSystemNotificationClick = { dispatchEvent(Event.TriggerSystemNotification) },
+        onTriggerInAppNotificationClick = { dispatchEvent(Event.TriggerInAppNotification) },
+        onSenderChange = { dispatchEvent(Event.OnSenderChange(it)) },
+        onSubjectChange = { dispatchEvent(Event.OnSubjectChange(it)) },
+        onSummaryChange = { dispatchEvent(Event.OnSummaryChange(it)) },
+        onPreviewChange = { dispatchEvent(Event.OnPreviewChange(it)) },
+        onClearStatusLog = { dispatchEvent(Event.ClearStatusLog) },
+    )
+}
+
+@Composable
+internal fun DebugNotificationSection(
+    state: DebugNotificationSectionContract.State,
+    modifier: Modifier = Modifier,
+    onAccountSelect: (AccountProfile) -> Unit = {},
+    onOptionChange: (KClass<out Notification>) -> Unit = {},
+    onTriggerSystemNotificationClick: () -> Unit = {},
+    onTriggerInAppNotificationClick: () -> Unit = {},
+    onSenderChange: (String) -> Unit = {},
+    onSubjectChange: (String) -> Unit = {},
+    onSummaryChange: (String) -> Unit = {},
+    onPreviewChange: (String) -> Unit = {},
+    onClearStatusLog: () -> Unit = {},
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.quadruple),
+        modifier = modifier,
+    ) {
+        CommonNotificationInformation(state, onAccountSelect)
+        SystemNotificationSection(
+            state = state,
+            onOptionChange = onOptionChange,
+            onClick = onTriggerSystemNotificationClick,
+            onSenderChange = onSenderChange,
+            onSubjectChange = onSubjectChange,
+            onSummaryChange = onSummaryChange,
+            onPreviewChange = onPreviewChange,
+        )
+        InAppNotificationSection(
+            selectedNotificationType = state.selectedInAppNotificationType,
+            options = state.inAppNotificationTypes,
+            onOptionChange = onOptionChange,
+            onClick = onTriggerInAppNotificationClick,
+        )
+        NotificationStatusLog(state.notificationStatusLog, onClearStatusLog)
+    }
+}
+
+@Composable
+private fun CommonNotificationInformation(
+    state: DebugNotificationSectionContract.State,
+    onAccountSelect: (AccountProfile) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DebugSubSection(
+        title = stringResource(R.string.debug_settings_notifications_common_notification_information),
+        modifier = modifier.padding(start = BoltTheme.spacings.double),
+    ) {
+        val loadingText = stringResource(R.string.debug_settings_notifications_loading)
+        SelectInput(
+            options = state.accounts,
+            selectedOption = state.selectedAccount,
+            onOptionChange = { account ->
+                account?.let(onAccountSelect)
+            },
+            optionToStringTransformation = { account ->
+                account?.let { account ->
+                    val uuidStart = account.id.toString().take(UUID_MAX_CHAR_DISPLAY)
+                    val uuidEnd = account.id.toString().take(UUID_MAX_CHAR_DISPLAY)
+                    "$uuidStart..$uuidEnd - ${account.name}"
+                } ?: loadingText
+            },
+        )
+    }
+}
+
+@Composable
+private fun SystemNotificationSection(
+    state: DebugNotificationSectionContract.State,
+    onOptionChange: (KClass<out Notification>) -> Unit,
+    onClick: () -> Unit,
+    onSenderChange: (String) -> Unit,
+    onSubjectChange: (String) -> Unit,
+    onSummaryChange: (String) -> Unit,
+    onPreviewChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DebugSubSection(
+        title = stringResource(R.string.debug_settings_notifications_system_notification),
+        modifier = modifier.padding(start = BoltTheme.spacings.double),
+    ) {
+        Column {
+            TriggerNotificationSection(
+                selectedNotificationType = state.selectedSystemNotificationType,
+                options = state.systemNotificationTypes,
+                onOptionChange = onOptionChange,
+                onClick = onClick,
+            )
+            AnimatedVisibility(state.selectedSystemNotificationType == MailNotification.NewMailSingleMail::class) {
+                Column {
+                    TextInput(
+                        onTextChange = onSenderChange,
+                        text = state.singleNotificationData.sender,
+                        label = stringResource(R.string.debug_settings_notifications_single_mail_sender),
+                    )
+                    TextInput(
+                        onTextChange = onSubjectChange,
+                        text = state.singleNotificationData.subject,
+                        label = stringResource(R.string.debug_settings_notifications_single_mail_subject),
+                    )
+                    TextInput(
+                        onTextChange = onSummaryChange,
+                        text = state.singleNotificationData.summary,
+                        label = stringResource(R.string.debug_settings_notifications_single_mail_summary),
+                    )
+                    TextInput(
+                        onTextChange = onPreviewChange,
+                        text = state.singleNotificationData.preview,
+                        label = stringResource(R.string.debug_settings_notifications_single_mail_preview),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InAppNotificationSection(
+    selectedNotificationType: KClass<out Notification>?,
+    options: ImmutableList<KClass<out Notification>>,
+    onOptionChange: (KClass<out Notification>) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    DebugSubSection(
+        title = stringResource(R.string.debug_settings_notifications_in_app_notification),
+        modifier = modifier.padding(start = BoltTheme.spacings.double),
+    ) {
+        TriggerNotificationSection(
+            selectedNotificationType = selectedNotificationType,
+            options = options,
+            onOptionChange = onOptionChange,
+            onClick = onClick,
+        )
+    }
+}
+
+@Composable
+private fun TriggerNotificationSection(
+    selectedNotificationType: KClass<out Notification>?,
+    options: ImmutableList<KClass<out Notification>>,
+    onOptionChange: (KClass<out Notification>) -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.oneHalf),
+        modifier = modifier,
+    ) {
+        val selectedOption = remember(selectedNotificationType, options) {
+            selectedNotificationType ?: options.firstOrNull()
+        }
+        val loadingText = stringResource(R.string.debug_settings_notifications_loading)
+        SelectInput(
+            options = options,
+            selectedOption = selectedOption,
+            onOptionChange = { it?.let(onOptionChange) },
+            optionToStringTransformation = { kClass -> kClass?.realName ?: loadingText },
+        )
+
+        ButtonFilled(
+            text = stringResource(R.string.debug_settings_notifications_trigger_notification),
+            onClick = onClick,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.NotificationStatusLog(
+    notificationStatusLog: ImmutableList<String>,
+    onClearStatusLog: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    AnimatedVisibility(
+        visible = notificationStatusLog.isNotEmpty(),
+        modifier = modifier.padding(start = BoltTheme.spacings.double),
+    ) {
+        DebugSubSection(
+            title = stringResource(R.string.debug_settings_notification_status_log),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                TextBodyMedium(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                            appendLine(stringResource(R.string.debug_settings_notifications_status))
+                        }
+                        notificationStatusLog.forEach { status ->
+                            appendLine(status)
+                        }
+                    },
+                )
+                ButtonText(
+                    text = stringResource(R.string.debug_settings_notifications_clear_status_log),
+                    onClick = onClearStatusLog,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
+        }
+    }
+}

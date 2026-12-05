@@ -11,8 +11,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.widget.WidgetSettingsPreferenceManager
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "MessageListWidgetManager"
 
@@ -22,6 +22,7 @@ class MessageListWidgetManager(
     private val config: MessageListWidgetConfig,
     private val widgetSettingsPreferenceManager: WidgetSettingsPreferenceManager,
     private val coroutineScope: CoroutineScope,
+    private val logger: Logger,
 ) {
     private var appWidgetManager: AppWidgetManager? = null
 
@@ -33,7 +34,7 @@ class MessageListWidgetManager(
     fun init() {
         appWidgetManager = AppWidgetManager.getInstance(context)
         if (appWidgetManager == null) {
-            Log.v(TAG, "Message list widget is not supported on this device.")
+            logger.verbose(tag = TAG) { "Message list widget is not supported on this device." }
         }
 
         if (isAtLeastOneMessageListWidgetAdded()) {
@@ -67,19 +68,19 @@ class MessageListWidgetManager(
             if (BuildConfig.DEBUG) {
                 throw e
             } else {
-                Log.e(TAG, e, "Error while updating message list widget")
+                logger.error(tag = TAG, throwable = e) { "Error while updating message list widget" }
             }
         }
     }
 
     internal fun onWidgetAdded() {
-        Log.v(TAG, "Message list widget added")
+        logger.verbose(tag = TAG) { "Message list widget added" }
 
         registerMessageListChangedListener()
     }
 
     internal fun onWidgetRemoved() {
-        Log.v(TAG, "Message list widget removed")
+        logger.verbose(tag = TAG) { "Message list widget removed" }
 
         if (!isAtLeastOneMessageListWidgetAdded()) {
             unregisterMessageListChangedListener()
@@ -92,7 +93,7 @@ class MessageListWidgetManager(
             listenerAdded = true
             messageListRepository.addListener(listener)
 
-            Log.v(TAG, "Message list widget is now listening for message list changes…")
+            logger.verbose(tag = TAG) { "Message list widget is now listening for message list changes…" }
         }
     }
 
@@ -102,7 +103,7 @@ class MessageListWidgetManager(
             listenerAdded = false
             messageListRepository.removeListener(listener)
 
-            Log.v(TAG, "Message list widget stopped listening for message list changes.")
+            logger.verbose(tag = TAG) { "Message list widget stopped listening for message list changes." }
         }
     }
 

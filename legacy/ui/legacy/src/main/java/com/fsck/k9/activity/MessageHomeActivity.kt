@@ -29,9 +29,9 @@ import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import app.k9mail.core.android.common.compat.BundleCompat
-import app.k9mail.core.android.common.contact.CachingRepository
-import app.k9mail.core.android.common.contact.ContactRepository
+import net.thunderbird.core.android.common.compat.BundleCompat
+import net.thunderbird.core.android.common.contact.CachingRepository
+import net.thunderbird.core.android.common.contact.ContactRepository
 import app.k9mail.core.ui.compose.common.window.FoldableState
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
@@ -366,7 +366,7 @@ open class MessageHomeActivity :
                 fundingManager.addFundingReminder {
                     try {
                         val viewIntent =
-                            Intent(Intent.ACTION_VIEW, resources.getString(R.string.funding_url).toUri())
+                            Intent(Intent.ACTION_VIEW, getFundingUrl(this).toUri())
                         startActivity(viewIntent)
                     } catch (e: ActivityNotFoundException) {
                         Toast.makeText(
@@ -1650,6 +1650,10 @@ open class MessageHomeActivity :
     )
 
     companion object : KoinComponent {
+        @VisibleForTesting
+        internal fun getFundingUrl(context: Context): String =
+            context.getString(R.string.funding_url, context.packageName)
+
         /**
          * Resolve the non-split display mode.
          *

@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import assertk.all
 import assertk.assertThat
 import assertk.assertions.any
+import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
@@ -31,7 +32,7 @@ import net.thunderbird.feature.account.avatar.DefaultAvatarIcons
 import net.thunderbird.feature.account.settings.R
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateAccountNameError
 import net.thunderbird.feature.account.settings.impl.domain.AccountSettingsDomainContract.ValidateMonogramError
-import net.thunderbird.feature.account.settings.impl.domain.usecase.FakeMonogramCreator
+import net.thunderbird.feature.account.settings.impl.domain.usecase.FakeAvatarMonogramCreator
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 
 internal class GeneralSettingsBuilderTest {
@@ -43,7 +44,7 @@ internal class GeneralSettingsBuilderTest {
 
         override fun stringResource(resourceId: Int, vararg formatArgs: Any?): String = stringResource(resourceId)
     }
-    private val monogramCreator = FakeMonogramCreator()
+    private val monogramCreator = FakeAvatarMonogramCreator()
     private val validator = object : GeneralSettingsContract.Validator {
         override fun validateName(name: String) = Outcome.success(Unit)
         override fun validateMonogram(monogram: String) = Outcome.success(Unit)
@@ -76,7 +77,7 @@ internal class GeneralSettingsBuilderTest {
     }
 
     @Test
-    fun `should always include profile, name, color, and folder settings`() {
+    fun `should always include profile, name, color, folder, and account ID settings`() {
         // Arrange
         val builder = GeneralSettingsBuilder(
             resources = resources,
@@ -112,6 +113,38 @@ internal class GeneralSettingsBuilderTest {
             isInstanceOf<SettingValue.ActionText>()
             prop(Setting::id).isEqualTo(GeneralSettingId.FOLDER_VISIBILITY_AND_SORT)
         }
+        assertThat(settings[4]).isInstanceOf<SettingValue.ActionText>().all {
+            prop(Setting::id).isEqualTo(GeneralSettingId.ACCOUNT_ID)
+            prop(SettingValue.ActionText::value).isEqualTo(accountId.toString())
+        }
+    }
+
+    @Test
+    fun `account ID setting click should send OnAccountIdClick event`() {
+        // Arrange
+        val testSubject = GeneralSettingsBuilder(
+            resources = resources,
+            accountColors = ACCOUNT_COLORS,
+            featureFlagProvider = enabled(false),
+            monogramCreator = monogramCreator,
+            validator = validator,
+            iconCatalog = iconCatalog,
+        )
+        val state = GeneralSettingsContract.State(
+            name = StringInputField(value = "Thunderbird"),
+            color = IntegerInputField(value = 0x123456),
+            avatar = null,
+        )
+        val events = mutableListOf<GeneralSettingsContract.Event>()
+        val accountIdSetting = testSubject.build(accountId, state) { events += it }
+            .filterIsInstance<SettingValue.ActionText>()
+            .single { it.id == GeneralSettingId.ACCOUNT_ID }
+
+        // Act
+        accountIdSetting.onClick()
+
+        // Assert
+        assertThat(events).containsExactly(GeneralSettingsContract.Event.OnAccountIdClick)
     }
 
     @Test

@@ -2,8 +2,8 @@ package com.fsck.k9.storage.messages
 
 import android.content.ContentValues
 import android.database.Cursor
-import app.k9mail.core.android.common.database.getIntOrNull
-import app.k9mail.core.android.common.database.getStringOrNull
+import net.thunderbird.core.android.common.database.getIntOrNull
+import net.thunderbird.core.android.common.database.getStringOrNull
 
 /**
  * What was decided about a message, as opposed to what the message says.

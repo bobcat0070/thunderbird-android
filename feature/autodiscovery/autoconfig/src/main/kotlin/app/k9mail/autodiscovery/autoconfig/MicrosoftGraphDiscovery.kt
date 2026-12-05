@@ -6,11 +6,11 @@ import app.k9mail.autodiscovery.api.AutoDiscoveryResult.NoUsableSettingsFound
 import app.k9mail.autodiscovery.api.AutoDiscoveryRunnable
 import app.k9mail.autodiscovery.api.GraphServerSettings
 import java.io.IOException
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.EmailAddress
 import net.thunderbird.core.common.mail.toDomain
 import net.thunderbird.core.common.net.Domain
 import net.thunderbird.core.common.net.toHostname
-import net.thunderbird.legacy.logging.Log
 import org.minidns.dnsname.InvalidDnsNameException
 
 private const val TAG = "MicrosoftGraphDiscovery"
@@ -48,6 +48,7 @@ private val MICROSOFT_CONSUMER_DOMAINS = setOf(
  */
 class MicrosoftGraphDiscovery internal constructor(
     private val mxResolver: SuspendableMxResolver,
+    private val logger: Logger,
 ) : AutoDiscovery {
 
     override fun initDiscovery(email: EmailAddress): List<AutoDiscoveryRunnable> {
@@ -99,10 +100,10 @@ class MicrosoftGraphDiscovery internal constructor(
         return try {
             mxResolver.lookup(domain).takeIf { it.mxNames.isNotEmpty() }
         } catch (e: IOException) {
-            Log.d(TAG, e, "Failed to get MX record for domain: %s", domain.value)
+            logger.debug(tag = TAG, throwable = e) { "Failed to get MX record for domain: ${domain.value}" }
             null
         } catch (e: InvalidDnsNameException) {
-            Log.d(TAG, e, "Invalid DNS name for domain: %s", domain.value)
+            logger.debug(tag = TAG, throwable = e) { "Invalid DNS name for domain: ${domain.value}" }
             null
         }
     }
@@ -112,8 +113,9 @@ class MicrosoftGraphDiscovery internal constructor(
     private fun Domain.isExchangeOnlineMx(): Boolean = value.lowercase().endsWith(EXCHANGE_ONLINE_MX_SUFFIX)
 }
 
-fun createMicrosoftGraphDiscovery(): MicrosoftGraphDiscovery {
+fun createMicrosoftGraphDiscovery(logger: Logger): MicrosoftGraphDiscovery {
     return MicrosoftGraphDiscovery(
         mxResolver = SuspendableMxResolver(MiniDnsMxResolver()),
+        logger = logger,
     )
 }

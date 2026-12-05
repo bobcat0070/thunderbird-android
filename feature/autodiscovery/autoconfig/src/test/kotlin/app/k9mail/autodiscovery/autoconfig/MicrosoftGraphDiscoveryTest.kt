@@ -12,6 +12,7 @@ import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.toUserEmailAddress
 import net.thunderbird.core.common.net.toDomain
 
@@ -19,6 +20,7 @@ class MicrosoftGraphDiscoveryTest {
     private val mxResolver = MockMxResolver()
     private val testSubject = MicrosoftGraphDiscovery(
         mxResolver = SuspendableMxResolver(mxResolver),
+        logger = TestLogger(),
     )
 
     @Test

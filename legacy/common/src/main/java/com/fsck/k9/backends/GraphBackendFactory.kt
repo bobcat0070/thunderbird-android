@@ -56,7 +56,7 @@ class DefaultGraphBackendFactory(
         val account = accountManager.findById(accountId) ?: error("Account not found: $accountId")
         val backendStorage = backendStorageFactory.createBackendStorage(accountId)
         val authStateStorage = AccountAuthStateStorage(accountManager, accountId)
-        val tokenProvider = RealOAuth2TokenProvider(context, authStateStorage)
+        val tokenProvider = RealOAuth2TokenProvider(context, authStateStorage, logger)
 
         return createGraphBackend(
             backendStorage = backendStorage,

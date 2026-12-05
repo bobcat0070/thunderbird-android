@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "app.k9mail.feature.account.server.settings"
+    namespace = "net.thunderbird.feature.account.server.settings"
     resourcePrefix = "account_server_settings_"
 
     testOptions {
@@ -18,7 +18,6 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.validation)
 
-    implementation(projects.legacy.logging)
     implementation(projects.mail.common)
     implementation(projects.mail.protocols.imap)
 
