@@ -8,7 +8,7 @@ commits and CI fixes are left out.
 Kept up to date as work lands: every change that adds or changes a user-visible feature updates this file in the same
 push. See "Fork features log" in [AGENTS.md](AGENTS.md).
 
-Last updated: 2026-11-28 · upstream merged up to its main branch of 2026-11-27 (`71efdf0`, versionName 28.0)
+Last updated: 2026-12-04 · upstream merged up to its main branch of 2026-12-04 (`8d07080`, versionName 28.0)
 
 ## Contents
 
@@ -200,7 +200,7 @@ Mail is classified as personal, notification or newsletter.
 | 2026-10-24 | Thunderbird ships a startup profile, so Android compiles the code it runs at launch when the app is installed or updated: about a third faster first launches after each update on the emulator. Regenerated after the 2026-11-06 upstream merge.                                                                                                   | [`1c2524b`](https://github.com/bobcat0070/thunderbird-android/commit/1c2524b) [`9fc7b51`](https://github.com/bobcat0070/thunderbird-android/commit/9fc7b51) [`3da616f`](https://github.com/bobcat0070/thunderbird-android/commit/3da616f) |
 | 2026-10-01 | The app starts when the remote feature-flag catalog cannot be fetched.                                                                                                                                                                                                                                                                              | [`e0e1245`](https://github.com/bobcat0070/thunderbird-android/commit/e0e1245)                                                                                                                                                             |
 | 2026-09-28 | About shows the commit the app was built from.                                                                                                                                                                                                                                                                                                      | [`14cea7a`](https://github.com/bobcat0070/thunderbird-android/commit/14cea7a)                                                                                                                                                             |
-| 2026-09-25 | Each push to main publishes debug builds (newest five kept) and a signed, non-debuggable Thunderbird Daily build as GitHub releases.                                                                                                                                                                                                                | [`d8052b3`](https://github.com/bobcat0070/thunderbird-android/commit/d8052b3) [`f26dcb8`](https://github.com/bobcat0070/thunderbird-android/commit/f26dcb8)                                                                               |
+| 2026-09-25 | Each push to main publishes debug builds (newest five kept) and a signed, non-debuggable Thunderbird Daily build as GitHub releases. Since the 2026-12-04 upstream merge the Daily build's code is obfuscated, as upstream's Play builds are; its R8 mapping file is not published, so stack traces in its logs show renamed classes.               | [`d8052b3`](https://github.com/bobcat0070/thunderbird-android/commit/d8052b3) [`f26dcb8`](https://github.com/bobcat0070/thunderbird-android/commit/f26dcb8) [`964a888`](https://github.com/bobcat0070/thunderbird-android/commit/964a888) |
 
 ## Possibilities
 
