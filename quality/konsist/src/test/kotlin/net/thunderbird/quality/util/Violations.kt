@@ -17,7 +17,8 @@ fun <T> assertNoViolations(
     declarations: List<T>,
     baseline: Set<String> = emptySet(),
 ) where T : KoNameProvider, T : KoPathProvider, T : KoLocationProvider {
-    val keyed = declarations.groupBy { "${it.projectPath.removePrefix("/")}::${it.name}" }
+    // Baseline entries use `/`; Windows reports paths with `\`.
+    val keyed = declarations.groupBy { "${it.projectPath.replace('\\', '/').removePrefix("/")}::${it.name}" }
     val violations = keyed.filterKeys { it !in baseline }
     val staleEntries = baseline - keyed.keys
     if (violations.isEmpty() && staleEntries.isEmpty()) return

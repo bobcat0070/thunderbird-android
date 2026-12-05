@@ -21,7 +21,7 @@ class ValidateKoinModules {
                 modules.mapNotNull { module ->
                     koinModuleNamingViolation(
                         moduleName = module.name,
-                        fileName = file.path.substringAfterLast('/'),
+                        fileName = file.invariantPath.substringAfterLast('/'),
                         location = module.location,
                     )
                 }
@@ -287,7 +287,7 @@ internal fun koinGraphTestNamingViolation(
     val file = testClass.containingFile
     val moduleFile = module.containingFile
     val expectedClass = module.name.replaceFirstChar(Char::uppercase) + "Test"
-    val fileName = file.path.substringAfterLast('/')
+    val fileName = file.invariantPath.substringAfterLast('/')
     val expectedFile = expectedClass + "." + fileName.substringAfter('.')
     val expectedPackage = moduleFile.packagee?.name
     val testDirectory = file.sourceRelativePath.substringBeforeLast('/', "")
@@ -308,7 +308,11 @@ internal fun koinGraphTestNamingViolation(
 }
 
 private val KoFileDeclaration.sourceRelativePath: String
-    get() = path.substringAfter("/src/").split('/').drop(2).joinToString("/")
+    get() = invariantPath.substringAfter("/src/").split('/').drop(2).joinToString("/")
+
+/** [KoFileDeclaration.path] with `/` separators, so the rules read the same on Windows. */
+private val KoFileDeclaration.invariantPath: String
+    get() = path.replace('\\', '/')
 
 internal data class KoinRuleCount(val name: String, val count: Int? = null, val skipped: Boolean = false)
 

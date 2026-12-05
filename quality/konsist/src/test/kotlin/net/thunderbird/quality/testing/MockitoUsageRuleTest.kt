@@ -74,7 +74,7 @@ class MockitoUsageRuleTest {
         val violations = violations(testSubject, allowlist = setOf(allowedPath))
 
         expectEqual(1, violations.size)
-        expectEqual(true, "feature/second/" in violations.single().location)
+        expectEqual(true, "feature/second/" in violations.single().location.replace('\\', '/'))
     }
 
     @Test
