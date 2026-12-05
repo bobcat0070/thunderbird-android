@@ -770,6 +770,8 @@
     <string name="message_view_reply_to_elsewhere">Replies go to <xliff:g id="reply_to" example="billing@freemail.example">%1$s</xliff:g>, not <xliff:g id="sender_domain" example="supplier.example">%2$s</xliff:g></string>
     <string name="account_settings_mailbox_storage">Mailbox storage</string>
     <string name="account_settings_mailbox_storage_summary"><xliff:g id="used" example="13.8 GB">%1$s</xliff:g> of <xliff:g id="limit" example="15 GB">%2$s</xliff:g> used (<xliff:g id="percent" example="92">%3$d</xliff:g>%%), as the server reported on <xliff:g id="date" example="Dec 5">%4$s</xliff:g></string>
+    <string name="message_view_signature_add_to_contacts">Add to contacts: <xliff:g id="details" example="+1 555 010 0199 · Head of Purchasing, Supplier Example Ltd">%1$s</xliff:g></string>
+    <string name="message_view_signature_no_contacts_app">No contacts app to add the sender to</string>
     <string name="message_view_first_time_sender">First mail from this address</string>
     <plurals name="message_view_sender_checks_changed">
         <item quantity="one">The <xliff:g id="count" example="1">%1$d</xliff:g> earlier message from this sender, on <xliff:g id="date" example="Mar 3">%2$s</xliff:g>, passed the sender checks. This one failed them.</item>
