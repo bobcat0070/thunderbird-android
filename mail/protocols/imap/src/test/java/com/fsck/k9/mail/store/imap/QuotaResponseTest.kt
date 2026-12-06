@@ -68,4 +68,16 @@ class QuotaResponseTest {
 
         assertThat(result).isNull()
     }
+
+    @Test
+    fun `numbers too large to count in bytes are no quota`() {
+        val responses = ImapResponseHelper.createImapResponseList(
+            "* QUOTA \"\" (STORAGE 512 9223372036854775807)",
+            "1 OK GETQUOTAROOT completed",
+        )
+
+        val result = parseStorageQuota(responses)
+
+        assertThat(result).isNull()
+    }
 }

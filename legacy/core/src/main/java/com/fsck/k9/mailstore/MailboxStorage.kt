@@ -25,6 +25,10 @@ fun interface MailboxStorageStore {
 /**
  * How much of [StorageQuota.limitBytes] is used, in whole percent.
  */
-fun StorageQuota.percentUsed(): Int = (usedBytes.coerceAtLeast(0) * PERCENT / limitBytes).toInt()
+fun StorageQuota.percentUsed(): Int = (usedBytes.coerceAtLeast(0).toDouble() * PERCENT / limitBytes).toInt()
 
-private const val PERCENT = 100L
+/**
+ * Counted in floating point: a mailbox over about 92 petabytes would overflow a whole number of bytes times 100, and
+ * the numbers are the server's to choose.
+ */
+private const val PERCENT = 100.0

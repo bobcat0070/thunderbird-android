@@ -16,6 +16,12 @@ private const val RESOURCES_INDEX = 2
 private const val RESOURCE_ENTRY_SIZE = 3
 
 /**
+ * The most kibibytes a quota is taken to name. The numbers come from the server; anything larger would overflow once
+ * counted in bytes, and no mailbox is that large.
+ */
+private const val MAX_KIBIBYTES = Long.MAX_VALUE / 1024
+
+/**
  * Reads the STORAGE resource from the untagged `QUOTA` responses to a `GETQUOTAROOT` command, which look like
  * `* QUOTA "" (STORAGE 10 512)`: the quota root, then the usage and limit of each resource.
  *
@@ -41,7 +47,7 @@ private fun ImapList.storageQuota(): ImapStorageQuota? {
 
     return try {
         ImapStorageQuota(usedKibibytes = getLong(start + 1), limitKibibytes = getLong(start + 2))
-            .takeIf { it.limitKibibytes > 0 && it.usedKibibytes >= 0 }
+            .takeIf { it.limitKibibytes in 1..MAX_KIBIBYTES && it.usedKibibytes in 0..MAX_KIBIBYTES }
     } catch (_: NumberFormatException) {
         null
     } catch (_: IndexOutOfBoundsException) {
