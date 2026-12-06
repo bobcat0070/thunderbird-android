@@ -33,6 +33,18 @@ private const val MAX_ENTRY_LENGTH = 60
 private const val MAX_ENTRY_WORDS = 7
 
 /**
+ * The most text read for a signature. A personal message with one is far shorter; a message whose own text runs on
+ * past this is a newsletter, a report or a forwarded document, and is passed over rather than read in full each time
+ * it is opened.
+ */
+private const val MAX_TEXT_LENGTH = 50_000
+
+/**
+ * Lines longer than this are not a signature's phone entry, so the phone pattern is never run over a paragraph.
+ */
+private const val MAX_PHONE_LINE_LENGTH = 120
+
+/**
  * How many words a line naming a person has, from a first and last name to a longer full name.
  */
 private const val MIN_NAME_WORDS = 2
@@ -102,8 +114,7 @@ private val NOT_AN_ENTRY = Regex(
  *   company - a title on its own is not worth a contact.
  */
 fun findSignatureDetails(text: String, senderName: String?): SignatureDetails? {
-    val lines = ownText(text)
-    val signature = signatureLines(lines, senderName) ?: return null
+    val signature = ownText(text)?.let { lines -> signatureLines(lines, senderName) } ?: return null
 
     val phoneLine = signature.firstOrNull { line -> !FAX_LABEL.containsMatchIn(line) && phoneIn(line) != null }
     val phone = phoneLine?.let(::phoneIn)
@@ -128,14 +139,16 @@ fun findSignatureDetails(text: String, senderName: String?): SignatureDetails? {
 
 /**
  * The message's own lines, without blank ones and without anything quoted from earlier mail.
+ *
+ * @return the lines, or `null` when the message's own text is longer than [MAX_TEXT_LENGTH].
  */
-private fun ownText(text: String): List<String> {
-    return text.lineSequence()
-        .map { it.trimEnd() }
+private fun ownText(text: String): List<String>? {
+    val lines = text.take(MAX_TEXT_LENGTH + 1).lineSequence()
         .takeWhile { !QUOTE_START.containsMatchIn(it.trimStart()) }
-        .filter { it.isNotBlank() }
-        .map { it.trim() }
         .toList()
+    val isCut = text.length > MAX_TEXT_LENGTH && lines.sumOf { it.length + 1 } > MAX_TEXT_LENGTH
+
+    return if (isCut) null else lines.filter { it.isNotBlank() }.map { it.trim() }
 }
 
 private fun signatureLines(lines: List<String>, senderName: String?): List<String>? {
@@ -161,7 +174,9 @@ private fun signatureLines(lines: List<String>, senderName: String?): List<Strin
 private fun phoneIn(line: String): String? {
     val label = PHONE_LABEL.find(line)
     val rest = if (label != null) line.substring(label.range.last + 1) else line
-    val number = PHONE.find(rest)?.value?.trim() ?: return null
+    val number = rest.takeIf { line.length <= MAX_PHONE_LINE_LENGTH }
+        ?.let { PHONE.find(it)?.value?.trim() }
+        ?: return null
 
     val isPhoneNumber = number.count { it.isDigit() } in MIN_PHONE_DIGITS..MAX_PHONE_DIGITS &&
         !DATE_LIKE.containsMatchIn(number)

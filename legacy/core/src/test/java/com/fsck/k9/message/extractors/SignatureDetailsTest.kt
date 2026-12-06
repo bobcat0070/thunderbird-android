@@ -137,4 +137,34 @@ class SignatureDetailsTest {
             ),
         )
     }
+
+    @Test
+    fun `message whose own text is very long is not read for a signature`() {
+        val text = "Report follows.\n" + "Line of the report.\n".repeat(5_000) +
+            "Best regards,\nDana Example\nTel: +1 555 010 0199"
+
+        val result = findSignatureDetails(text, senderName = "Dana Example")
+
+        assertThat(result).isNull()
+    }
+
+    @Test
+    fun `long quoted thread below a short message does not stop the signature being read`() {
+        val text = "Thanks!\n\nBest regards,\nDana Example\nTel: +1 555 010 0199\n\n" +
+            "On Mon, 1 Dec 2026 at 10:00, Other Person <other@example.com> wrote:\n" +
+            "> Earlier mail.\n".repeat(10_000)
+
+        val result = findSignatureDetails(text, senderName = "Dana Example")
+
+        assertThat(result?.phone).isEqualTo("+1 555 010 0199")
+    }
+
+    @Test
+    fun `phone pattern is not run over a long line`() {
+        val text = "Regards,\nDana Example\nTel: " + "1 ".repeat(5_000) + "x"
+
+        val result = findSignatureDetails(text, senderName = "Dana Example")
+
+        assertThat(result).isNull()
+    }
 }
