@@ -44,6 +44,13 @@ internal interface MailboxStorageRecords : MailboxStorageStore {
      */
     fun save(accountId: String, quota: StorageQuota?, checkedAt: Long)
 
+    /**
+     * When the server was last asked, whether or not it answered; `null` when this was never recorded.
+     */
+    fun askedAt(accountId: String): Long?
+
+    fun setAskedAt(accountId: String, askedAt: Long)
+
     fun notifiedAt(accountId: String): Long?
 
     fun setNotifiedAt(accountId: String, notifiedAt: Long?)
@@ -79,8 +86,12 @@ internal class MailboxStorageChecker(
     fun check(accountId: AccountId) {
         val key = accountId.toString()
         val now = clock.now().toEpochMilliseconds()
-        if (!records.checkedAt(key).isOlderThan(CHECK_INTERVAL, now)) return
+        val lastAsked = records.askedAt(key) ?: records.checkedAt(key)
+        if (!lastAsked.isOlderThan(CHECK_INTERVAL, now)) return
 
+        // Recorded before asking, so a server that fails the request - one that lists QUOTA but refuses
+        // GETQUOTAROOT, say - is asked again the next day rather than on every sync.
+        records.setAskedAt(key, now)
         val quota = fetcher.fetch(accountId)
         records.save(key, quota, now)
         when {
@@ -139,6 +150,12 @@ internal class SharedPreferencesMailboxStorageRecords(context: Context) : Mailbo
         }.apply()
     }
 
+    override fun askedAt(accountId: String): Long? = preferences.getLongOrNull(key(accountId, ASKED_AT))
+
+    override fun setAskedAt(accountId: String, askedAt: Long) {
+        preferences.edit().putLong(key(accountId, ASKED_AT), askedAt).apply()
+    }
+
     override fun notifiedAt(accountId: String): Long? = preferences.getLongOrNull(key(accountId, NOTIFIED_AT))
 
     override fun setNotifiedAt(accountId: String, notifiedAt: Long?) {
@@ -160,6 +177,7 @@ internal class SharedPreferencesMailboxStorageRecords(context: Context) : Mailbo
         const val USED = "used"
         const val LIMIT = "limit"
         const val CHECKED_AT = "checkedAt"
+        const val ASKED_AT = "askedAt"
         const val NOTIFIED_AT = "notifiedAt"
     }
 }

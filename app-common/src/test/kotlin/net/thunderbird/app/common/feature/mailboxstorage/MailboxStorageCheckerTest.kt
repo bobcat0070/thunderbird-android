@@ -1,9 +1,11 @@
 package net.thunderbird.app.common.feature.mailboxstorage
 
+import assertk.assertFailure
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isInstanceOf
 import assertk.assertions.isNull
 import com.fsck.k9.backend.api.StorageQuota
 import com.fsck.k9.mailstore.CheckedStorageQuota
@@ -24,11 +26,13 @@ class MailboxStorageCheckerTest {
     private val records = FakeMailboxStorageRecords()
     private val notifier = FakeNotifier()
     private var serverQuota: StorageQuota? = quota(usedGigabytes = 5)
+    private var serverFailure: Exception? = null
     private var fetches = 0
     private val testSubject = MailboxStorageChecker(
         records = records,
         fetcher = {
             fetches++
+            serverFailure?.let { throw it }
             serverQuota
         },
         notifier = notifier,
@@ -66,6 +70,30 @@ class MailboxStorageCheckerTest {
 
         assertThat(fetches).isEqualTo(1)
         assertThat(records.latest(accountId.toString())).isNull()
+    }
+
+    @Test
+    fun `server that refuses the request is not asked again the same day`() {
+        serverFailure = IllegalStateException("GETQUOTAROOT refused")
+
+        assertFailure { testSubject.check(accountId) }.isInstanceOf<IllegalStateException>()
+        clock.advance(1.hours)
+        testSubject.check(accountId)
+
+        assertThat(fetches).isEqualTo(1)
+    }
+
+    @Test
+    fun `quota is kept when asking again fails`() {
+        testSubject.check(accountId)
+        val checkedAt = clock.now().toEpochMilliseconds()
+        serverFailure = IllegalStateException("GETQUOTAROOT refused")
+        clock.advance(1.days)
+
+        assertFailure { testSubject.check(accountId) }.isInstanceOf<IllegalStateException>()
+
+        assertThat(records.latest(accountId.toString()))
+            .isEqualTo(CheckedStorageQuota(quota(usedGigabytes = 5), checkedAt))
     }
 
     @Test
@@ -129,6 +157,7 @@ private class FakeMailboxStorageRecords : MailboxStorageRecords {
     private val quotas = mutableMapOf<String, StorageQuota?>()
     private val checkedAt = mutableMapOf<String, Long>()
     private val notifiedAt = mutableMapOf<String, Long>()
+    private val askedAt = mutableMapOf<String, Long>()
 
     override fun latest(accountId: String): CheckedStorageQuota? {
         val quota = quotas[accountId] ?: return null
@@ -140,6 +169,12 @@ private class FakeMailboxStorageRecords : MailboxStorageRecords {
     override fun save(accountId: String, quota: StorageQuota?, checkedAt: Long) {
         quotas[accountId] = quota
         this.checkedAt[accountId] = checkedAt
+    }
+
+    override fun askedAt(accountId: String): Long? = askedAt[accountId]
+
+    override fun setAskedAt(accountId: String, askedAt: Long) {
+        this.askedAt[accountId] = askedAt
     }
 
     override fun notifiedAt(accountId: String): Long? = notifiedAt[accountId]
