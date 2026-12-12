@@ -39,7 +39,7 @@ internal class CommandSendMessage(
         if (mimeBytes.size <= maxInlineMimeBytes) {
             client.postMime(client.url("me/sendMail"), mimeBytes.toByteString().base64())
         } else {
-            largeMessageUploader.send(largeMessageUploader.create(message, folderServerId = null))
+            largeMessageUploader.send(largeMessageUploader.create(mimeBytes, folderServerId = null))
         }
     }
 
@@ -51,7 +51,7 @@ internal class CommandSendMessage(
     fun uploadMessage(folderServerId: String, message: Message): String? {
         val mimeBytes = message.toMimeBytes()
         if (mimeBytes.size > maxInlineMimeBytes) {
-            return largeMessageUploader.create(message, folderServerId)
+            return largeMessageUploader.create(mimeBytes, folderServerId)
         }
 
         val url = client.url("me/mailFolders/${pathSegment(folderServerId)}/messages")

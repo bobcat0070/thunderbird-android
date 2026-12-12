@@ -9,6 +9,8 @@ import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.MimeParameterDecoder
 import com.fsck.k9.mail.internet.MimeUtility
+import com.fsck.k9.mail.internet.RawDataBody
+import com.fsck.k9.mailstore.BinaryMemoryBody
 import java.io.ByteArrayOutputStream
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
@@ -50,12 +52,13 @@ internal class LargeMessageUploader(
     private val maxInlineMimeBytes: Int,
 ) {
     /**
+     * @param mimeBytes the message as raw MIME.
      * @param folderServerId the folder to create the message in, or `null` for Drafts - where a message about to
      *   be sent is created.
      * @return the id Graph gave the complete message.
      */
-    fun create(message: Message, folderServerId: String?): String {
-        val copy = MimeMessage.parseMimeMessage(message.toMimeBytes().inputStream(), true, logger)
+    fun create(mimeBytes: ByteArray, folderServerId: String?): String {
+        val copy = MimeMessage.parseMimeMessage(mimeBytes.inputStream(), false, logger).apply { moveBodiesToMemory() }
         val detached = detachUntilFits(copy)
         val reducedMime = copy.toMimeBytes()
         if (reducedMime.size > maxInlineMimeBytes) {
@@ -208,7 +211,27 @@ private fun Part.fileName(): String? {
     return (fromDisposition ?: fromContentType)?.takeIf { it.isNotBlank() }
 }
 
-private fun Part.decodedBytes(logger: Logger): ByteArray = MimeUtility.decodeBody(body, logger).use { it.readBytes() }
+/**
+ * Replaces the temporary files the parser keeps bodies in with copies in memory. Such a file is deleted once it has
+ * been read, while what is left of the message is written out again after each attachment taken from it.
+ */
+private fun Part.moveBodiesToMemory() {
+    when (val content = body) {
+        is Multipart -> content.bodyParts.forEach { it.moveBodiesToMemory() }
+        is Message -> content.moveBodiesToMemory()
+        is RawDataBody -> body = BinaryMemoryBody(content.inputStream.use { it.readBytes() }, content.encoding)
+    }
+}
+
+/**
+ * The file a part holds. An attached message was parsed too, and is written out again as the file it came as.
+ */
+private fun Part.decodedBytes(logger: Logger): ByteArray {
+    return when (val content = body) {
+        is Message -> content.toMimeBytes()
+        else -> MimeUtility.decodeBody(content, logger).use { it.readBytes() }
+    }
+}
 
 /**
  * Replaces the multipart holding [target] with one holding everything else. A multipart offers no way to remove a

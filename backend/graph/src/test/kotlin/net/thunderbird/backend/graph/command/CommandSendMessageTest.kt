@@ -2,6 +2,8 @@ package net.thunderbird.backend.graph.command
 
 import assertk.assertFailure
 import assertk.assertThat
+import assertk.assertions.contains
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isInstanceOf
 import assertk.assertions.isNotNull
@@ -10,6 +12,7 @@ import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
 import com.fsck.k9.mail.internet.TextBody
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -29,15 +32,18 @@ private const val CRLF = "\r\n"
 class CommandSendMessageTest {
     private val server = MockWebServer()
 
+    private val tempDirectory = createTempDirectory().toFile()
+
     @BeforeTest
     fun setUp() {
         // The app points this at its cache at startup; parsing a message with attachments writes them there.
-        BinaryTempFileBody.setTempDirectory(createTempDirectory().toFile())
+        BinaryTempFileBody.setTempDirectory(tempDirectory)
     }
 
     @AfterTest
     fun tearDown() {
         server.shutdown()
+        tempDirectory.deleteRecursively()
     }
 
     @Test
@@ -125,6 +131,60 @@ class CommandSendMessageTest {
     }
 
     @Test
+    fun `every attachment moved out of the way should be added and the text kept`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(202))
+        val message = messageWithParts(
+            attachmentPart("first.bin", ByteArray(6000)),
+            attachmentPart("second.bin", ByteArray(5000)),
+        )
+
+        smallLimitSender().sendMessage(message)
+
+        val createdMime = server.takeRequest(5, TimeUnit.SECONDS)?.body?.readUtf8()?.decodeBase64()?.utf8().orEmpty()
+        assertThat(createdMime).contains("Body text")
+        assertThat(server.takeRequest(5, TimeUnit.SECONDS)?.body?.readUtf8().orEmpty()).contains("first.bin")
+        assertThat(server.takeRequest(5, TimeUnit.SECONDS)?.body?.readUtf8().orEmpty()).contains("second.bin")
+        assertThat(server.takeRequest(5, TimeUnit.SECONDS)?.path).isEqualTo("/v1.0/me/messages/draft-1/send")
+    }
+
+    @Test
+    fun `an attached message should be added as the file it is`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(202))
+        val attachedMessage = listOf("Subject: Original", "", "x".repeat(6000)).joinToString(CRLF)
+        val message = messageWithParts(
+            listOf(
+                "Content-Type: message/rfc822; name=\"original.eml\"",
+                "Content-Disposition: attachment; filename=\"original.eml\"",
+                "",
+                attachedMessage,
+            ),
+        )
+
+        smallLimitSender().sendMessage(message)
+
+        server.takeRequest(5, TimeUnit.SECONDS)
+        val request = server.takeRequest(5, TimeUnit.SECONDS)?.body?.readUtf8().orEmpty()
+        assertThat(request).contains("original.eml")
+        assertThat(request).contains(attachedMessage.encodeToByteArray().toByteString().base64())
+    }
+
+    @Test
+    fun `sending a large message should leave no temporary files behind`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(202))
+
+        smallLimitSender().sendMessage(messageWithAttachment(ByteArray(6000)))
+
+        assertThat(tempDirectory.listFiles().orEmpty().toList()).isEmpty()
+    }
+
+    @Test
     fun `a draft whose attachment could not be added should be deleted`() {
         server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
         server.enqueue(MockResponse().setResponseCode(400))
@@ -162,9 +222,19 @@ class CommandSendMessageTest {
      */
     private fun smallLimitSender() = CommandSendMessage(createClient(), TestLogger(), maxInlineMimeBytes = 4000)
 
-    private fun messageWithAttachment(attachment: ByteArray): MimeMessage {
-        val encoded = attachment.toByteString().base64().chunked(76).joinToString(CRLF)
-        val mime = listOf(
+    private fun messageWithAttachment(attachment: ByteArray) =
+        messageWithParts(attachmentPart("report.bin", attachment))
+
+    private fun attachmentPart(name: String, content: ByteArray) = listOf(
+        "Content-Type: application/octet-stream; name=\"$name\"",
+        "Content-Disposition: attachment; filename=\"$name\"",
+        "Content-Transfer-Encoding: base64",
+        "",
+        content.toByteString().base64().chunked(76).joinToString(CRLF),
+    )
+
+    private fun messageWithParts(vararg parts: List<String>): MimeMessage {
+        val lines = listOf(
             "From: me@example.com",
             "To: you@example.com",
             "Subject: Report",
@@ -176,15 +246,8 @@ class CommandSendMessageTest {
             "Content-Type: text/plain; charset=utf-8",
             "",
             "Body text",
-            "--b1",
-            "Content-Type: application/octet-stream; name=\"report.bin\"",
-            "Content-Disposition: attachment; filename=\"report.bin\"",
-            "Content-Transfer-Encoding: base64",
-            "",
-            encoded,
-            "--b1--",
-            "",
-        ).joinToString(CRLF)
+        ) + parts.flatMap { listOf("--b1") + it } + listOf("--b1--", "")
+        val mime = lines.joinToString(CRLF)
 
         return MimeMessage.parseMimeMessage(mime.byteInputStream(), true, TestLogger())
     }
