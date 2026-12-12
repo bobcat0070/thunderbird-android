@@ -94,8 +94,12 @@ internal class MessageListWidgetUpdater(
         if (appWidgetIds.isEmpty()) return
 
         try {
+            // When the rows could not be loaded, the home screen keeps the widget it has. Mail changing during the
+            // load is what makes it fail, and that change asks for the next update.
+            val rows = content.createRows() ?: return
+
             val views = content.createViews()
-            views.setRemoteAdapter(R.id.listView, content.createRows())
+            views.setRemoteAdapter(R.id.listView, rows)
             appWidgetManager?.updateAppWidget(appWidgetIds, views)
         } catch (e: RuntimeException) {
             logger.error(tag = TAG, throwable = e) { "Error while updating message list widget" }

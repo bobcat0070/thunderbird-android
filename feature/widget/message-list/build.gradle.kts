@@ -6,6 +6,7 @@ dependencies {
     implementation(projects.legacy.core)
     implementation(projects.legacy.ui.legacy)
 
+    testImplementation(projects.core.android.account.fake)
     testImplementation(libs.assertk)
     testImplementation(libs.robolectric)
 }

@@ -75,7 +75,8 @@ internal class MessageListWidget : GlanceAppWidget(), KoinComponent {
                         sortAscending = false,
                         sortDateAscending = false,
                     )
-                    val list = messageListLoader.getMessageList(messageListConfig)
+                    // After a failed read the widget keeps the messages it has.
+                    val list = messageListLoader.getMessageList(messageListConfig) ?: return@launch
                     mails = withPictures(list.subList(0, list.size.coerceAtMost(MESSAGE_COUNT)))
                     lastMailList = mails
                 }

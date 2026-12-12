@@ -25,15 +25,20 @@ internal class MessageListLoader(
     private val logger: Logger,
 ) {
 
+    /**
+     * Returns the messages to show, or `null` when reading them failed.
+     *
+     * A read fails when mail is removed while it runs. That says nothing about what is in the inbox, so the widget
+     * should go on showing the messages it has.
+     */
     @Suppress("TooGenericExceptionCaught")
-    fun getMessageList(config: MessageListConfig): List<MessageListItem> {
+    fun getMessageList(config: MessageListConfig): List<MessageListItem>? {
         return try {
             getMessageListInfo(config)
         } catch (e: Exception) {
             logger.error(tag = TAG, throwable = e) { "Error while fetching message list" }
 
-            // TODO: Return an error object instead of an empty list
-            emptyList()
+            null
         }
     }
 

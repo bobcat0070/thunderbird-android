@@ -7,9 +7,6 @@ import android.content.ComponentName
 import android.os.Build
 import android.widget.ListView
 import android.widget.RemoteViews
-import app.k9mail.legacy.mailstore.MessageListChangedListener
-import app.k9mail.legacy.mailstore.MessageListRepository
-import app.k9mail.legacy.mailstore.MessageMapper
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
@@ -23,7 +20,6 @@ import kotlinx.coroutines.test.runTest
 import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.preference.widget.WidgetSettings
 import net.thunderbird.core.preference.widget.WidgetSettingsPreferenceManager
-import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -183,48 +179,5 @@ class MessageListWidgetManagerTest {
         override fun getConfig(): WidgetSettings = settings.value
 
         override fun getConfigFlow(): Flow<WidgetSettings> = settings
-    }
-
-    private class FakeMessageListRepository : MessageListRepository {
-        private val listeners = mutableListOf<MessageListChangedListener>()
-
-        override fun addListener(listener: MessageListChangedListener) {
-            listeners.add(listener)
-        }
-
-        override fun addListener(accountId: AccountId, listener: MessageListChangedListener) = error("not used")
-
-        override fun removeListener(listener: MessageListChangedListener) {
-            listeners.remove(listener)
-        }
-
-        override fun notifyMessageListChanged(accountId: AccountId) {
-            listeners.forEach { it.onMessageListChanged() }
-        }
-
-        override fun <T> getMessages(
-            accountId: AccountId,
-            selection: String,
-            selectionArgs: Array<String>,
-            sortOrder: String,
-            messageMapper: MessageMapper<T>,
-            limit: Int?,
-        ): List<T> = error("not used")
-
-        override fun <T> getThreadedMessages(
-            accountId: AccountId,
-            selection: String,
-            selectionArgs: Array<String>,
-            sortOrder: String,
-            messageMapper: MessageMapper<T>,
-            limit: Int?,
-        ): List<T> = error("not used")
-
-        override fun <T> getThread(
-            accountId: AccountId,
-            threadId: Long,
-            sortOrder: String,
-            messageMapper: MessageMapper<T>,
-        ): List<T> = error("not used")
     }
 }

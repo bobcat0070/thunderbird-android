@@ -33,6 +33,9 @@ dependencies {
 
     debugImplementation(libs.androidx.glance.appwidget.preview)
     debugImplementation(libs.androidx.glance.preview)
+
+    testImplementation(projects.core.android.account.fake)
+    testImplementation(libs.assertk)
 }
 
 codeCoverage {

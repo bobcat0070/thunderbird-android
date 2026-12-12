@@ -24,11 +24,11 @@ internal interface MessageListWidgetContent {
     fun createViews(): RemoteViews
 
     /**
-     * The rows of the list, loaded anew on every call.
+     * The rows of the list, loaded anew on every call, or `null` when they could not be loaded.
      */
     @WorkerThread
     @RequiresApi(Build.VERSION_CODES.S)
-    fun createRows(): RemoteViews.RemoteCollectionItems
+    fun createRows(): RemoteViews.RemoteCollectionItems?
 }
 
 internal class DefaultMessageListWidgetContent(
@@ -54,10 +54,10 @@ internal class DefaultMessageListWidgetContent(
     }
 
     @RequiresApi(Build.VERSION_CODES.S)
-    override fun createRows(): RemoteViews.RemoteCollectionItems {
+    override fun createRows(): RemoteViews.RemoteCollectionItems? {
         val rowFactory = MessageListRemoteViewFactory(context)
         rowFactory.onCreate()
-        rowFactory.onDataSetChanged()
+        if (!rowFactory.loadMessageList()) return null
 
         val rows = RemoteViews.RemoteCollectionItems.Builder()
             .setHasStableIds(rowFactory.hasStableIds())

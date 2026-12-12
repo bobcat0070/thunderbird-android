@@ -49,7 +49,11 @@ internal class MessageListRemoteViewFactory(private val context: Context) : Remo
         loadMessageList()
     }
 
-    private fun loadMessageList() {
+    /**
+     * Loads the rows anew. When that fails, returns `false` and keeps the rows loaded before, see
+     * [MessageListLoader.getMessageList].
+     */
+    fun loadMessageList(): Boolean {
         pictureStore.removeUnusedPictures()
 
         // Read on every refresh rather than once, so turning pictures on or off in the app reaches the widget.
@@ -71,7 +75,9 @@ internal class MessageListRemoteViewFactory(private val context: Context) : Remo
             sortDateAscending = false,
         )
 
-        messageListItems = messageListLoader.getMessageList(messageListConfig)
+        messageListItems = messageListLoader.getMessageList(messageListConfig) ?: return false
+
+        return true
     }
 
     override fun onDestroy() = Unit
