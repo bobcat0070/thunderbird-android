@@ -73,6 +73,18 @@ public abstract class SimpleMessagingListener implements MessagingListener {
     }
 
     @Override
+    public void messageQueuedForSending(AccountId accountId, long messageId, Message message) {
+    }
+
+    @Override
+    public void messageAcceptedByServer(AccountId accountId, long messageId) {
+    }
+
+    @Override
+    public void messageWithdrawnFromOutbox(AccountId accountId, long messageId) {
+    }
+
+    @Override
     public void loadAttachmentFinished(AccountId accountId, Message message, Part part) {
     }
 

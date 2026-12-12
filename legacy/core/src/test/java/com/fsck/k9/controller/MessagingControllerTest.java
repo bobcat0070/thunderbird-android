@@ -461,9 +461,12 @@ public class MessagingControllerTest extends K9RobolectricTest {
         });
         undoSendHold.hold(accountId.toString(), 42L, () -> { });
 
+        controller.addListener(listener);
+
         MessageReference draft = controller.undoSend(accountId, 42L);
 
         assertEquals(new MessageReference(accountId, draftsFolderId, "uploaded-draft"), draft);
+        verify(listener).messageWithdrawnFromOutbox(accountId, 42L);
     }
 
     @Test
@@ -482,6 +485,29 @@ public class MessagingControllerTest extends K9RobolectricTest {
         controller.sendPendingMessagesSynchronous(accountId);
 
         verify(backend).sendMessage(localMessageToSend1);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenServerAcceptsMessage_shouldTellListeners()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+
+        controller.sendPendingMessagesSynchronous(accountId);
+
+        InOrder ordering = inOrder(backend, listener);
+        ordering.verify(backend).sendMessage(localMessageToSend1);
+        ordering.verify(listener).messageAcceptedByServer(accountId, 42L);
+    }
+
+    @Test
+    public void sendPendingMessagesSynchronous_whenServerRefusesMessage_shouldNotTellListenersItWasAccepted()
+        throws MessagingException {
+        setupAccountWithMessageToSend();
+        doThrow(new MessagingException("Test")).when(backend).sendMessage(localMessageToSend1);
+
+        controller.sendPendingMessagesSynchronous(accountId);
+
+        verify(listener, never()).messageAcceptedByServer(accountId, 42L);
     }
 
     @Test

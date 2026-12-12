@@ -16,6 +16,7 @@ import net.thunderbird.app.common.feature.mailboxstorage.appCommonFeatureMailbox
 import net.thunderbird.app.common.feature.newsletter.appCommonFeatureNewsletterDiModule
 import net.thunderbird.app.common.feature.packages.appCommonFeaturePackagesDiModule
 import net.thunderbird.app.common.feature.plusaddress.appCommonFeaturePlusAddressDiModule
+import net.thunderbird.app.common.feature.sentcheck.appCommonFeatureSentCheckDiModule
 import net.thunderbird.app.common.feature.settings.DefaultFolderPinSettings
 import net.thunderbird.app.common.feature.settings.PackagesAndTripsExternalSettings
 import net.thunderbird.app.common.feature.settings.RemoteImageSendersExternalSettings
@@ -41,6 +42,7 @@ internal val appCommonFeatureDiModule = module {
     includes(featureThundermailCommonDiModule)
     includes(appCommonFeatureSpamDigestDiModule)
     includes(appCommonFeatureMailboxStorageDiModule)
+    includes(appCommonFeatureSentCheckDiModule)
     includes(appCommonFeatureNewsletterDiModule)
     includes(appCommonFeatureAttachmentsDiModule)
     includes(appCommonFeaturePackagesDiModule)

@@ -1793,6 +1793,9 @@ class MessagingController internal constructor(
             val outboxStateRepository = localStore.outboxStateRepository
             outboxStateRepository.initializeOutboxState(messageId)
             isInOutbox = true
+            for (l in listeners) {
+                l.messageQueuedForSending(accountId, messageId, message)
+            }
 
             recordRecipients(message)
 
@@ -1870,6 +1873,9 @@ class MessagingController internal constructor(
             }
 
             message.destroy()
+            for (l in listeners) {
+                l.messageWithdrawnFromOutbox(accountId, messageId)
+            }
 
             // Saving the draft also queued its upload, which swaps its temporary server ID for the one the server
             // gives it. Reopened under the temporary one, the draft would not be found - so wait for the upload.
@@ -2106,6 +2112,9 @@ class MessagingController internal constructor(
 
             logger.info(TAG) { "Sending message with UID ${message.uid}" }
             backend.sendMessage(message)
+            for (l in listeners) {
+                l.messageAcceptedByServer(accountId, messageId)
+            }
 
             message.setFlag(Flag.X_SEND_IN_PROGRESS, false)
             message.setFlag(Flag.SEEN, true)
@@ -2664,6 +2673,7 @@ class MessagingController internal constructor(
                     l.folderStatusChanged(accountId, trashFolderId!!)
                 }
             }
+            notifyIfWithdrawnFromOutbox(accountId, folderId, messages)
 
             logger.debug(TAG) { "Delete policy for account $accountId is ${account.deletePolicy}" }
 
@@ -2675,6 +2685,16 @@ class MessagingController internal constructor(
             unsuppressMessages(accountId, messages)
         } catch (me: MessagingException) {
             throw IllegalStateException("Error deleting message from local store.", me)
+        }
+    }
+
+    private fun notifyIfWithdrawnFromOutbox(accountId: AccountId, folderId: Long, messages: List<LocalMessage>) {
+        if (folderId != getOutboxFolderId(accountId)) return
+
+        for (message in messages) {
+            for (l in listeners) {
+                l.messageWithdrawnFromOutbox(accountId, message.databaseId)
+            }
         }
     }
 

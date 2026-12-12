@@ -2,10 +2,13 @@ package com.fsck.k9.controller
 
 import app.k9mail.legacy.mailstore.ListenableMessageStore
 import app.k9mail.legacy.mailstore.MessageStoreManager
+import app.k9mail.legacy.message.controller.SimpleMessagingListener
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.isFalse
 import com.fsck.k9.K9RobolectricTest
 import com.fsck.k9.backend.BackendManager
+import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mailstore.LocalStore
 import com.fsck.k9.mailstore.LocalStoreProvider
@@ -95,6 +98,28 @@ class MessagingControllerSendMessageTest : K9RobolectricTest() {
     }
 
     @Test
+    fun `listeners should be told about a message put in the Outbox`() {
+        val messageStore = mock<ListenableMessageStore> {
+            on { saveLocalMessage(any(), any(), anyOrNull()) } doReturn MESSAGE_ID
+        }
+        messageStoreManager.stub { on { getMessageStore(any()) } doReturn messageStore }
+        localStore.stub { on { outboxStateRepository } doReturn mock() }
+        val queued = mutableListOf<Pair<AccountId, Long>>()
+        testSubject.addListener(
+            object : SimpleMessagingListener() {
+                override fun messageQueuedForSending(accountId: AccountId, messageId: Long, message: Message) {
+                    queued += accountId to messageId
+                }
+            },
+        )
+        val accountId = AccountIdFactory.create()
+
+        testSubject.sendMessage(accountId, MimeMessage(), null, null)
+
+        assertThat(queued).containsExactly(accountId to MESSAGE_ID)
+    }
+
+    @Test
     fun `the Outbox should be sent while its folder is not cached yet`() {
         testSubject.sendPendingMessagesSynchronous(AccountIdFactory.create())
 
@@ -112,5 +137,6 @@ class MessagingControllerSendMessageTest : K9RobolectricTest() {
 
     private companion object {
         const val OUTBOX_FOLDER_ID = 1L
+        const val MESSAGE_ID = 42L
     }
 }

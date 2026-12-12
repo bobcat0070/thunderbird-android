@@ -5,4 +5,12 @@
     <string name="spam_alert_text"><xliff:g id="sender">%1$s</xliff:g>: <xliff:g id="subject">%2$s</xliff:g></string>
     <string name="mailbox_nearly_full_title">Mailbox nearly full</string>
     <string name="mailbox_nearly_full_text"><xliff:g id="percent" example="92">%1$d</xliff:g>%% of <xliff:g id="limit" example="15 GB">%2$s</xliff:g> used. Delete or archive some mail: once the mailbox is full, mail sent to you bounces.</string>
+    <string name="sent_check_waiting_title">Not sent yet</string>
+    <string name="sent_check_waiting_text">“<xliff:g id="subject" example="Lunch on Friday">%1$s</xliff:g>” has been in the Outbox since <xliff:g id="time" example="2:05 PM">%2$s</xliff:g>.</string>
+    <string name="sent_check_not_sent_title">Message not sent</string>
+    <string name="sent_check_moved_to_drafts_text">“<xliff:g id="subject" example="Lunch on Friday">%1$s</xliff:g>” was not sent. It is in Drafts, where you can send it again.</string>
+    <string name="sent_check_missing_text">“<xliff:g id="subject" example="Lunch on Friday">%1$s</xliff:g>” was not sent, and it can no longer be found on this device.</string>
+    <string name="sent_check_no_copy_title">No copy in Sent</string>
+    <string name="sent_check_no_copy_text">Your mail server accepted “<xliff:g id="subject" example="Lunch on Friday">%1$s</xliff:g>”, but no copy has shown up in Sent. Check whether it arrived.</string>
+    <string name="sent_check_no_subject">(No subject)</string>
 </resources>

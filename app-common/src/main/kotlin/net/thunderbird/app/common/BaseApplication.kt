@@ -35,6 +35,8 @@ import net.thunderbird.app.common.feature.blocklist.DomainBlocklistScheduler
 import net.thunderbird.app.common.feature.impersonation.VerifiedSenderDomainsScheduler
 import net.thunderbird.app.common.feature.mailboxstorage.MailboxStorageMessagingListener
 import net.thunderbird.app.common.feature.mailscan.RecentMailDownloadScheduler
+import net.thunderbird.app.common.feature.sentcheck.SentCheckMessagingListener
+import net.thunderbird.app.common.feature.sentcheck.SentCheckScheduler
 import net.thunderbird.app.common.feature.spamdigest.PendingSpamDigestImport
 import net.thunderbird.app.common.feature.spamdigest.SpamArrivalMessagingListener
 import net.thunderbird.app.common.feature.spamdigest.SpamDigestCatchUpListener
@@ -74,6 +76,8 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val generalSettingsManager: GeneralSettingsManager by inject()
     private val spamArrivalMessagingListener: SpamArrivalMessagingListener by inject()
     private val mailboxStorageMessagingListener: MailboxStorageMessagingListener by inject()
+    private val sentCheckMessagingListener: SentCheckMessagingListener by inject()
+    private val sentCheckScheduler: SentCheckScheduler by inject()
     private val spamDigestCatchUpListener: SpamDigestCatchUpListener by inject()
     private val pendingSpamDigestImport: PendingSpamDigestImport by inject()
     private val accountManager: LegacyAccountManager by inject()
@@ -102,12 +106,11 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         themeManager.init()
         messageListWidgetManager.init()
 
-        messagingListenerProvider.listeners.forEach { listener ->
-            messagingController.addListener(listener)
-        }
+        messagingListenerProvider.listeners.forEach(messagingController::addListener)
         messagingController.addListener(spamArrivalMessagingListener)
         messagingController.addListener(spamDigestCatchUpListener)
         messagingController.addListener(mailboxStorageMessagingListener)
+        messagingController.addListener(sentCheckMessagingListener)
         val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(ExceptionHandler(originalHandler, logger, syncDebugFileLogSink))
 
@@ -118,6 +121,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         // Messages that earlier builds lost on sending are put in Drafts, for the user to decide about.
         appCoroutineScope.launch(Dispatchers.IO) {
             get<LostSentMessageRecovery>().moveLostMessagesToDrafts()
+            sentCheckScheduler.ensureScheduled()
         }
 
         // Opens the small stores screens read from first thing, so their files are read in the background now rather
