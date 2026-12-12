@@ -13,12 +13,12 @@
 #
 # Steps, and the workflow each mirrors:
 #   spotless      quality-checks.yml, quality-markdown.yml (spotlessCheck covers the Markdown formatter too)
-#   detekt        quality-checks.yml (detekt, which covers the multiplatform source sets too)
-#   detekttypes   quality-checks.yml (detektAll, the type-resolved rules in config/detekt/detekt-type-resolution.yml)
+#   detekt        quality-checks.yml (detektAll, which runs plain detekt and the type-resolved rules together)
 #   dependencies  quality-checks.yml (dependencyGuard)
 #   konsist       quality-checks.yml (:quality:konsist:test, which testsOnCi leaves out)
 #   assemble      build-android.yml (app-common, both apps, all variants, unminified)
 #   badging       build-android.yml (the apps' badging checks)
+#   minify        build-android.yml (R8 on the apps' release variants)
 #   catalog       build-android.yml (the design system catalog app)
 #   tests         build-android.yml (testsOnCi)
 #   lint          build-android.yml (lint, every module)
@@ -32,7 +32,7 @@ LOG_DIR="$ROOT/build/ci-local"
 STAMP="$(git rev-parse --git-common-dir)/ci-local-passed"
 mkdir -p "$LOG_DIR"
 
-ALL_STEPS=(spotless detekt detekttypes dependencies konsist assemble badging catalog tests lint)
+ALL_STEPS=(spotless detekt dependencies konsist assemble badging minify catalog tests lint)
 
 # The components build has no daemon JVM setting of its own, so Gradle starts it on JAVA_HOME, and its build plugin
 # needs Java 21, which CI sets up. Prints JAVA_HOME when it is Java 21 or newer, else the Java 21 that the main build's
@@ -53,8 +53,7 @@ java21_home() {
 run_step() {
     case "$1" in
         spotless) ./gradlew spotlessCheck ;;
-        detekt) ./gradlew detekt ;;
-        detekttypes) ./gradlew detektAll --continue ;;
+        detekt) ./gradlew detektAll --continue ;;
         dependencies) ./gradlew dependencyGuard ;;
         konsist) ./gradlew :quality:konsist:test ;;
         assemble) ./gradlew :app-common:assemble :app-k9mail:assemble :app-thunderbird:assemble -Pminify=false ;;
@@ -64,6 +63,10 @@ run_step() {
                 :app-thunderbird:checkFossReleaseBadging :app-thunderbird:checkFullBetaBadging \
                 :app-thunderbird:checkFullDailyBadging :app-thunderbird:checkFullReleaseBadging \
                 -x assemble -x build
+            ;;
+        minify)
+            ./gradlew :app-k9mail:minifyFossReleaseWithR8 :app-k9mail:minifyFullReleaseWithR8 \
+                :app-thunderbird:minifyFossReleaseWithR8 :app-thunderbird:minifyFullReleaseWithR8 --continue
             ;;
         catalog)
             local java21
