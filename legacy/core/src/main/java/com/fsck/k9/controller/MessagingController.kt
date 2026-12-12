@@ -1779,11 +1779,7 @@ class MessagingController internal constructor(
     ): Boolean {
         var isInOutbox = false
         try {
-            val outboxFolderId = outboxFolderManager
-                .getOutboxFolderIdSync(
-                    accountId,
-                    true,
-                )
+            val outboxFolderId = getOutboxFolderId(accountId)
 
             message.setFlag(Flag.SEEN, true)
 
@@ -1816,6 +1812,17 @@ class MessagingController internal constructor(
     }
 
     /**
+     * Waits for the real ID of the Outbox. [OutboxFolderManager.getOutboxFolderIdSync] answers -1 while it is not known
+     * yet, which suits the message list, but a message saved to folder -1 is never sent and never shown.
+     */
+    @WorkerThread
+    private fun getOutboxFolderId(accountId: AccountId): Long = runBlocking {
+        val outboxFolderId = outboxFolderManager.getOutboxFolderId(accountId, createIfMissing = true)
+        check(outboxFolderId != -1L) { "The Outbox folder could not be found or created" }
+        outboxFolderId
+    }
+
+    /**
      * Waits until the background commands queued so far have run, or the time is up.
      */
     private fun awaitBackgroundCommands(timeoutSeconds: Long) {
@@ -1842,7 +1849,7 @@ class MessagingController internal constructor(
         }
 
         try {
-            val outboxFolderId = outboxFolderManager.getOutboxFolderIdSync(accountId, false)
+            val outboxFolderId = getOutboxFolderId(accountId)
             val outbox = localStoreProvider.getInstance(accountId).getFolder(outboxFolderId)
             outbox.open()
 
@@ -1938,11 +1945,7 @@ class MessagingController internal constructor(
     }
 
     private fun messagesPendingSend(accountId: AccountId): Boolean {
-        val outboxFolderId = outboxFolderManager
-            .getOutboxFolderIdSync(
-                accountId,
-                true,
-            )
+        val outboxFolderId = getOutboxFolderId(accountId)
         if (outboxFolderId == -1L) {
             logger.warn(TAG) { "Could not get Outbox folder ID from Account" }
             return false
@@ -1966,11 +1969,7 @@ class MessagingController internal constructor(
             }
 
             val localStore = localStoreProvider.getInstance(accountId)
-            val outboxFolderId = outboxFolderManager
-                .getOutboxFolderIdSync(
-                    accountId,
-                    true,
-                )
+            val outboxFolderId = getOutboxFolderId(accountId)
             val localFolder = localStore.getFolder(outboxFolderId)
             if (!localFolder.exists()) {
                 logger.warn(TAG) { "Outbox does not exist" }
@@ -2180,11 +2179,7 @@ class MessagingController internal constructor(
             }
         }
 
-        val outboxFolderId = outboxFolderManager
-            .getOutboxFolderIdSync(
-                accountId,
-                true,
-            )
+        val outboxFolderId = getOutboxFolderId(accountId)
         for (listener in listeners) {
             listener.folderStatusChanged(accountId, outboxFolderId)
         }
@@ -2724,11 +2719,7 @@ class MessagingController internal constructor(
         doNotMoveToTrashFolder: Boolean,
     ) {
         val folderId = localFolder.databaseId
-        val outboxFolderId = outboxFolderManager
-            .getOutboxFolderIdSync(
-                accountId,
-                true,
-            )
+        val outboxFolderId = getOutboxFolderId(accountId)
 
         if (outboxFolderId != -1L && folderId == outboxFolderId && supportsUpload(accountId)) {
             for (destinationUid in uidMap!!.values) {
