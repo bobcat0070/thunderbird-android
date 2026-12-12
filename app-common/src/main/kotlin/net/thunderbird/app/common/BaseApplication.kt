@@ -10,6 +10,7 @@ import app.k9mail.legacy.di.DI
 import com.fsck.k9.Core
 import com.fsck.k9.K9
 import com.fsck.k9.MessagingListenerProvider
+import com.fsck.k9.controller.LostSentMessageRecovery
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.job.WorkManagerConfigurationProvider
 import com.fsck.k9.mailstore.MessageReclassifier
@@ -113,6 +114,11 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         ProcessLifecycleOwner.get().lifecycle.addObserver(LoggerLifecycleObserver(syncDebugFileLogSink))
 
         reclassifyStoredMessages()
+
+        // Messages that earlier builds lost on sending are put in Drafts, for the user to decide about.
+        appCoroutineScope.launch(Dispatchers.IO) {
+            get<LostSentMessageRecovery>().moveLostMessagesToDrafts()
+        }
 
         // Opens the small stores screens read from first thing, so their files are read in the background now rather
         // than on the main thread when a screen first needs them: each first read held the screen for a moment.

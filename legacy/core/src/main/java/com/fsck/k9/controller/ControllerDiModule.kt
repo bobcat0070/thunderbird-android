@@ -71,6 +71,17 @@ internal val controllerDiModule = module {
         )
     }
 
+    single {
+        LostSentMessageRecovery(
+            accountManager = get(),
+            messageStoreManager = get(),
+            localMessageUploader = get(),
+            logger = get(),
+        )
+    }
+
+    single<LocalMessageUploader> { ControllerLocalMessageUploader(messagingController = get()) }
+
     single<AccountCapabilities> {
         RealAccountCapabilities(
             messagingController = get(),
