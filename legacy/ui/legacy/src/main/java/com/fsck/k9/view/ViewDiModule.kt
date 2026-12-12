@@ -22,7 +22,7 @@ internal val viewDiModule = module {
         @OptIn(ExperimentalTime::class)
         RelativeDateTimeFormatter(context = get(), clock = get())
     }
-    factory { ReplyToParser() }
+    factory { ReplyToParser(get()) }
     factory<ReplyActionStrategy<LegacyAccount, Message>> {
         LegacyReplyActionStrategy(
             replyRoParser = get(),
@@ -34,11 +34,12 @@ internal val viewDiModule = module {
             linkConfirmation = get(),
             attachmentResolver = parameters.values.getOrNull(0) as AttachmentResolver?,
             onPageFinishedListener = parameters.values.getOrNull(1) as OnPageFinishedListener?,
+            logger = get(),
             displayedHtml = parameters.values.getOrNull(2) as String?,
             senderAddress = parameters.values.getOrNull(SENDER_ADDRESS_PARAMETER) as String?,
         )
     }
     factory { WebViewClientFactory() }
     factory { LinkConfirmation(generalSettingsManager = get(), domainBlocklist = get()) }
-    factory { UserInputEmailAddressParser() }
+    factory { UserInputEmailAddressParser(logger = get()) }
 }

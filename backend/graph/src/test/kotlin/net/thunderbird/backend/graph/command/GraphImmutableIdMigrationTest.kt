@@ -24,6 +24,7 @@ import net.thunderbird.backend.graph.FakeOAuth2TokenProvider
 import net.thunderbird.backend.graph.api.GraphApiClient
 import net.thunderbird.backend.graph.api.GraphMessage
 import net.thunderbird.backend.graph.api.toEnvelopeMessage
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import okhttp3.OkHttpClient
@@ -37,7 +38,7 @@ private const val FOLDER_ID = "inbox-id"
 class GraphImmutableIdMigrationTest {
     private val graph = FakeIdGraph()
     private val server = MockWebServer().apply { dispatcher = graph }
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
     private val testSubject = GraphImmutableIdMigration(
         client = GraphApiClient(
             okHttpClient = OkHttpClient(),

@@ -29,6 +29,7 @@ import com.fsck.k9.mailstore.LocalBodyPart
 import com.fsck.k9.mailstore.MessageViewInfo
 import java.io.File
 import java.util.function.Supplier
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Before
 import org.junit.Test
@@ -70,6 +71,7 @@ class AttachmentPresenterTest : K9RobolectricTest() {
             attachmentMvpView,
             loaderManager,
             listener,
+            TestLogger(),
         )
     }
 
@@ -665,6 +667,7 @@ class AttachmentPresenterTest : K9RobolectricTest() {
             view,
             loaderManager,
             listener,
+            TestLogger(),
         )
     }
 

@@ -15,6 +15,8 @@ internal val appCommonFeatureTripsDiModule = module {
             messageStoreManager = get(),
             localStoreProvider = get(),
             messagingController = get(),
+            messageExtractor = get(),
+            logger = get(),
         )
     }
 }

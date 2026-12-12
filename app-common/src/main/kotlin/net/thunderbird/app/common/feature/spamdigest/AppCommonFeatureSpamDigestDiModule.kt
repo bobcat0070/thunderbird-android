@@ -140,6 +140,7 @@ internal val appCommonFeatureSpamDigestDiModule = module {
             accountManager = get(),
             messagingController = get(),
             generalSettingsManager = get(),
+            logger = get(),
         )
     }
 }

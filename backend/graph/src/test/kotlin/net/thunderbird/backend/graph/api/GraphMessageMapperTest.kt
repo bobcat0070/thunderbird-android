@@ -9,6 +9,7 @@ import com.fsck.k9.mail.importance
 import com.fsck.k9.mail.internet.MessageExtractor
 import java.time.Instant
 import kotlin.test.Test
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.Flag
 
 class GraphMessageMapperTest {
@@ -115,7 +116,7 @@ class GraphMessageMapperTest {
 
         val message = graphMessage.toEnvelopeMessage()
 
-        assertThat(MessageExtractor.getTextFromPart(message)).isEqualTo("The first lines of the mail")
+        assertThat(MessageExtractor(TestLogger()).getTextFromPart(message)).isEqualTo("The first lines of the mail")
     }
 
     @Test

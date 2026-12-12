@@ -18,6 +18,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.ActionBar
 import androidx.appcompat.view.ActionMode
+import androidx.core.net.toUri
 import androidx.core.view.isGone
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.drawerlayout.widget.DrawerLayout.DrawerListener
@@ -66,24 +67,25 @@ import com.google.android.material.textview.MaterialTextView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.android.common.startup.DatabaseUpgradeInterceptor
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.featureflag.provider.evaluator.MultiFeatureFlagProviderEvaluator
-import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.SplitViewMode
 import net.thunderbird.core.preference.interaction.PostMarkAsUnreadNavigation
 import net.thunderbird.core.preference.interaction.PostRemoveNavigation
 import net.thunderbird.core.preference.storage.StorageProvider
-import net.thunderbird.feature.account.AccountIdFactory
-import net.thunderbird.feature.account.usecase.GetDefaultAccountId
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.account.usecase.GetDefaultAccountId
 import net.thunderbird.feature.funding.api.FundingManager
+import net.thunderbird.feature.funding.api.FundingType
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.mail.folder.FolderType
-import net.thunderbird.feature.funding.api.FundingType
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawer
 import net.thunderbird.feature.navigation.drawer.dropdown.DropDownDrawer
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
@@ -93,14 +95,11 @@ import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.api.SearchCondition
 import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
-import net.thunderbird.legacy.logging.Log
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.parameter.parametersOf
-import androidx.core.net.toUri
-import net.thunderbird.feature.account.UnifiedAccountId
 
 private const val TAG = "MainActivity"
 
@@ -619,7 +618,7 @@ open class MessageHomeActivity :
                 }
                 val account = accountManager.findById(accountId)
                 if (account == null) {
-                    Log.d(TAG, "Account %s not found.", accountId)
+                    logger.debug(tag = TAG) { "Account $accountId not found." }
                     return LaunchData(createDefaultLocalSearch())
                 }
 
@@ -689,7 +688,7 @@ open class MessageHomeActivity :
             }
 
             return if (search == null) {
-                Log.e(TAG, "No search data found in intent extras.")
+                logger.error(tag = TAG) { "No search data found in intent extras." }
                 LaunchData(createDefaultLocalSearch())
             } else {
                 LaunchData(search = search, account = account, noThreading = noThreading)
@@ -1150,7 +1149,7 @@ open class MessageHomeActivity :
         // Swallow these events too to avoid the audible notification of a volume change
         if (generalSettingsManager.getConfig().interaction.useVolumeKeysForNavigation) {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                Log.v(TAG, "Swallowed key up.")
+                logger.verbose(tag = TAG) { "Swallowed key up." }
                 return true
             }
         }

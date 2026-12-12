@@ -19,8 +19,6 @@ import net.thunderbird.feature.mail.message.classification.api.MessageClassifica
 import net.thunderbird.feature.mail.message.classification.api.MessageClassifier
 import net.thunderbird.feature.mail.message.classification.api.MessageEvidence
 import net.thunderbird.components.core.logging.testing.TestLogger
-import net.thunderbird.legacy.logging.Log
-import org.junit.Before
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
@@ -42,11 +40,6 @@ class MessageReclassifierTest {
     private val classifier = MessageClassifier { evidence ->
         classified += evidence
         MessageClassification(MessageClass.NEWSLETTER, ClassificationSignal.BULK_HEADER)
-    }
-
-    @Before
-    fun setUp() {
-        Log.logger = TestLogger()
     }
 
     @Test
@@ -170,6 +163,7 @@ class MessageReclassifierTest {
             knownContacts = knownContacts,
             knownCorrespondents = knownCorrespondents,
             tracker = tracker,
+            logger = TestLogger(),
         )
     }
 

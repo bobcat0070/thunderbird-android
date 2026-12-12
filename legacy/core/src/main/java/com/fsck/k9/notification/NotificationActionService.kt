@@ -107,7 +107,7 @@ class NotificationActionService : Service() {
         logger.info(TAG) { "NotificationActionService marking messages as read for account: $accountId" }
 
         val messageReferenceStrings = intent.getStringArrayListExtra(EXTRA_MESSAGE_REFERENCES)
-        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings)
+        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings, logger)
 
         for (messageReference in messageReferences) {
             val folderId = messageReference.folderId
@@ -120,7 +120,7 @@ class NotificationActionService : Service() {
         logger.info(TAG) { "NotificationActionService deleting messages" }
 
         val messageReferenceStrings = intent.getStringArrayListExtra(EXTRA_MESSAGE_REFERENCES)
-        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings)
+        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings, logger)
 
         messagingController.deleteMessages(messageReferences)
     }
@@ -129,7 +129,7 @@ class NotificationActionService : Service() {
         logger.info(TAG) { "NotificationActionService archiving messages" }
 
         val messageReferenceStrings = intent.getStringArrayListExtra(EXTRA_MESSAGE_REFERENCES)
-        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings)
+        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings, logger)
 
         messagingController.archiveMessages(messageReferences)
     }
@@ -168,7 +168,7 @@ class NotificationActionService : Service() {
         logger.info(TAG) { "NotificationActionService starring messages for account: $accountId" }
 
         val messageReferenceStrings = intent.getStringArrayListExtra(EXTRA_MESSAGE_REFERENCES)
-        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings)
+        val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings, logger)
 
         for (messageReference in messageReferences) {
             val folderId = messageReference.folderId
@@ -189,7 +189,7 @@ class NotificationActionService : Service() {
             }
         } else if (intent.hasExtra(EXTRA_MESSAGE_REFERENCES)) {
             val messageReferenceStrings = intent.getStringArrayListExtra(EXTRA_MESSAGE_REFERENCES)
-            val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings)
+            val messageReferences = MessageReferenceHelper.toMessageReferenceList(messageReferenceStrings, logger)
 
             for (messageReference in messageReferences) {
                 messagingController.cancelNotificationForMessage(accountId, messageReference)

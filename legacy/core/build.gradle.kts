@@ -23,7 +23,6 @@ dependencies {
     api(projects.legacy.di)
     api(projects.legacy.mailstore)
     api(projects.legacy.message)
-    implementation(projects.legacy.logging)
     implementation(projects.feature.notification.api)
     implementation(projects.feature.impersonation.api)
     implementation(projects.feature.blocklist.api)

@@ -27,7 +27,7 @@ private const val DELETED_ITEMS_FOLDER_ID = "deleted-id"
 
 class GraphBackendTest {
     private val server = MockWebServer()
-    private val backendStorage = InMemoryBackendStorage().apply {
+    private val backendStorage = InMemoryBackendStorage(TestLogger()).apply {
         createFolderUpdater().use {
             it.createFolders(
                 listOf(
@@ -166,7 +166,7 @@ class GraphBackendTest {
 
     @Test
     fun `nothing should be reported before the folder list has named Junk Email`() {
-        val storage = InMemoryBackendStorage().apply {
+        val storage = InMemoryBackendStorage(TestLogger()).apply {
             createFolderUpdater().use {
                 it.createFolders(
                     listOf(

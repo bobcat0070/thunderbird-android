@@ -5,10 +5,14 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.testing.message.buildMessage
 import kotlin.test.Test
+import net.thunderbird.components.core.logging.testing.TestLogger
 
 class SignInLinksTest {
+    private val messageExtractor = MessageExtractor(TestLogger())
+
     @Test
     fun `a button saying sign in should be the link in a sign-in mail`() {
         val testSubject = htmlMessage(
@@ -19,7 +23,7 @@ class SignInLinksTest {
             """.trimIndent(),
         )
 
-        val link = findSignInLink(testSubject, subject = "Sign in to Medium")
+        val link = findSignInLink(testSubject, subject = "Sign in to Medium", messageExtractor)
 
         assertThat(link).isEqualTo("https://medium.example/m/callback/email?token=abc")
     }
@@ -54,7 +58,7 @@ class SignInLinksTest {
     fun `a mail whose subject is not about signing in should not be read`() {
         val testSubject = htmlMessage("""<a href="https://shop.example/account">Sign in</a>""")
 
-        val link = findSignInLink(testSubject, subject = "This week's deals")
+        val link = findSignInLink(testSubject, subject = "This week's deals", messageExtractor)
 
         assertThat(link).isNull()
     }
@@ -98,7 +102,7 @@ class SignInLinksTest {
             textBody("Click to verify your email:\nhttps://app.example/verify/9\n")
         }
 
-        val link = findSignInLink(testSubject, subject = "Verify your email")
+        val link = findSignInLink(testSubject, subject = "Verify your email", messageExtractor)
 
         assertThat(link).isEqualTo("https://app.example/verify/9")
     }

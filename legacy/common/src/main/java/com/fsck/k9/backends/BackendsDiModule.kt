@@ -34,6 +34,7 @@ internal val backendsDiModule = module {
             clientInfoAppName = get(named("ClientInfoAppName")),
             clientInfoAppVersion = get(named("ClientInfoAppVersion")),
             logger = get(),
+            imapStoreFactory = get(),
         )
     }
     single<SystemAlarmManager> { AndroidAlarmManager(context = get(), alarmManager = get(), logger = get()) }

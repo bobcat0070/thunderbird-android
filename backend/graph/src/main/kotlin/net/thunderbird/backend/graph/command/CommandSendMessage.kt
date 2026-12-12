@@ -5,6 +5,7 @@ import java.io.ByteArrayOutputStream
 import net.thunderbird.backend.graph.api.GraphApiClient
 import net.thunderbird.backend.graph.api.GraphMessage
 import net.thunderbird.backend.graph.api.pathSegment
+import net.thunderbird.components.core.logging.Logger
 import okio.ByteString.Companion.toByteString
 
 /**
@@ -23,10 +24,11 @@ internal const val MAX_INLINE_MIME_BYTES = 3 * 1024 * 1024
  */
 internal class CommandSendMessage(
     private val client: GraphApiClient,
+    logger: Logger,
     maxInlineMimeBytes: Int = MAX_INLINE_MIME_BYTES,
 ) {
     private val maxInlineMimeBytes = maxInlineMimeBytes
-    private val largeMessageUploader = LargeMessageUploader(client, maxInlineMimeBytes)
+    private val largeMessageUploader = LargeMessageUploader(client, logger, maxInlineMimeBytes)
 
     /**
      * Sends a message. Graph files a copy in Sent Items on the server.

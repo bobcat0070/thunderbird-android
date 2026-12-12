@@ -13,6 +13,7 @@ import kotlin.test.Test
 import net.thunderbird.backend.graph.FakeOAuth2TokenProvider
 import net.thunderbird.backend.graph.api.GraphApiClient
 import net.thunderbird.backend.graph.api.WELL_KNOWN_FOLDERS
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.exception.MessagingException
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -20,7 +21,7 @@ import okhttp3.mockwebserver.MockWebServer
 
 class CommandRefreshFolderListTest {
     private val server = MockWebServer()
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
 
     @AfterTest
     fun tearDown() {

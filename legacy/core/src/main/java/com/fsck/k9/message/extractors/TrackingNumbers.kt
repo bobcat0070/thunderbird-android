@@ -113,17 +113,21 @@ private const val UPS_LETTER_OFFSET = 63
  *
  * @return the number, or `null` when the mail has none.
  */
-fun findTrackingNumber(message: Part, subject: String?): TrackingNumber? =
-    findTrackingNumbers(message, subject).firstOrNull()
+fun findTrackingNumber(message: Part, subject: String?, messageExtractor: MessageExtractor): TrackingNumber? =
+    findTrackingNumbers(message, subject, messageExtractor).firstOrNull()
 
 /**
  * Finds every parcel tracking number in a shipping mail, in the order they appear, each once; an order that ships in
  * several parcels names a number for each. The same checks apply as for [findTrackingNumber].
  */
-fun findTrackingNumbers(message: Part, subject: String?): List<TrackingNumber> {
+fun findTrackingNumbers(
+    message: Part,
+    subject: String?,
+    messageExtractor: MessageExtractor,
+): List<TrackingNumber> {
     val text = buildString {
         subject?.let { append(it).append('\n') }
-        messagePlainText(message)?.let { append(it) }
+        messagePlainText(message, messageExtractor)?.let { append(it) }
     }
     return findTrackingNumbersInText(text)
 }
@@ -133,13 +137,13 @@ fun findTrackingNumbers(message: Part, subject: String?): List<TrackingNumber> {
  *
  * @return the text, or `null` when the message has neither, or its body has not been downloaded.
  */
-fun messagePlainText(message: Part): String? {
+fun messagePlainText(message: Part, messageExtractor: MessageExtractor): String? {
     MimeUtility.findFirstPartByMimeType(message, "text/plain")
-        ?.let(MessageExtractor::getTextFromPart)
+        ?.let(messageExtractor::getTextFromPart)
         ?.let { return it }
 
     return MimeUtility.findFirstPartByMimeType(message, "text/html")
-        ?.let(MessageExtractor::getTextFromPart)
+        ?.let(messageExtractor::getTextFromPart)
         ?.let(HtmlConverter::htmlToText)
 }
 

@@ -12,6 +12,7 @@ import net.thunderbird.backend.graph.api.serverCategories
 import net.thunderbird.backend.graph.api.setServerImportance
 import net.thunderbird.backend.graph.api.setServerRelevance
 import net.thunderbird.backend.graph.api.toEnvelopeMessage
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.mail.Flag
 
 /**
@@ -24,6 +25,7 @@ import net.thunderbird.core.common.mail.Flag
 internal class CommandDownloadMessage(
     private val backendStorage: BackendStorage,
     private val client: GraphApiClient,
+    private val logger: Logger,
 ) {
     suspend fun downloadMessageStructure(folderServerId: String, messageServerId: String) {
         val graphMessage = fetchEnvelope(messageServerId)
@@ -69,7 +71,7 @@ internal class CommandDownloadMessage(
         val url = client.url("me/messages/${pathSegment(messageServerId)}/\$value")
 
         val message = client.getStream(url) { inputStream ->
-            MimeMessage.parseMimeMessage(inputStream, false)
+            MimeMessage.parseMimeMessage(inputStream, false, logger)
         }
         message.uid = messageServerId
 

@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.common.feature.mailscan.loadStoredMessage
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.SortType
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
@@ -34,7 +35,6 @@ import net.thunderbird.feature.mail.message.reader.api.html.MessageReaderHtmlSet
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "Conversation"
 private const val KEY_SEPARATOR = "|"
@@ -56,6 +56,7 @@ internal class LegacyConversationSource(
     private val messagingController: MessagingController,
     private val extractorFactory: MessageViewInfoExtractorFactory,
     private val htmlSettingsProvider: MessageReaderHtmlSettingsProvider,
+    private val logger: Logger,
 ) : ConversationSource {
 
     override suspend fun messages(accountId: String, threadRoot: Long): List<ConversationMessage> =
@@ -83,7 +84,7 @@ internal class LegacyConversationSource(
                 val info = extractor.extractMessageForView(message, null, false)
                 MessageBody.Html(info.text.orEmpty())
             } catch (e: MessagingException) {
-                Log.w(TAG, e, "Couldn't show a message of a conversation")
+                logger.warn(TAG, e) { "Couldn't show a message of a conversation" }
                 MessageBody.Failed
             }
         }
@@ -94,13 +95,18 @@ internal class LegacyConversationSource(
      * cannot be had.
      */
     private suspend fun loadDownloaded(reference: MessageReference): LocalMessage? {
-        val stored = withContext(Dispatchers.IO) { loadStoredMessage(localStoreProvider, reference) }
+        val stored = withContext(Dispatchers.IO) { loadStoredMessage(localStoreProvider, reference, logger) }
         val hasText = stored != null &&
             (stored.isSet(Flag.X_DOWNLOADED_FULL) || stored.isSet(Flag.X_DOWNLOADED_PARTIAL))
         return when {
             stored == null -> null
+
             hasText -> stored
-            download(reference) -> withContext(Dispatchers.IO) { loadStoredMessage(localStoreProvider, reference) }
+
+            download(reference) -> withContext(Dispatchers.IO) {
+                loadStoredMessage(localStoreProvider, reference, logger)
+            }
+
             else -> null
         }
     }

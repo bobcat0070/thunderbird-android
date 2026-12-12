@@ -40,6 +40,7 @@ internal val coreNotificationDiModule = module {
             notificationManager = get<Context>().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager,
             resourceProvider = get(),
             notificationLightDecoder = get(),
+            logger = get(),
             coroutineScope = get(named("AppCoroutineScope")),
         )
     }
@@ -116,7 +117,7 @@ internal val coreNotificationDiModule = module {
             signInLinkReader = get(),
         )
     }
-    factory<SignInLinkReader> { StoredBodySignInLinkReader() }
+    factory<SignInLinkReader> { StoredBodySignInLinkReader(messageExtractor = get()) }
     factory { BaseNotificationDataCreator() }
     factory {
         SingleMessageNotificationDataCreator(
@@ -140,6 +141,7 @@ internal val coreNotificationDiModule = module {
             lockScreenNotificationCreator = get(),
             notificationPreferenceManager = get(),
             application = androidApplication(),
+            logger = get(),
         )
     }
     factory {
@@ -149,6 +151,7 @@ internal val coreNotificationDiModule = module {
             lockScreenNotificationCreator = get(),
             singleMessageNotificationCreator = get(),
             resourceProvider = get(),
+            logger = get(),
         )
     }
     factory { LockScreenNotificationCreator(notificationHelper = get(), resourceProvider = get()) }

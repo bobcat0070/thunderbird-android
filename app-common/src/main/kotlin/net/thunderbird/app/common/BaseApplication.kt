@@ -46,7 +46,6 @@ import net.thunderbird.core.ui.theme.manager.ThemeManager
 import net.thunderbird.feature.blocklist.internal.DefaultBlocklistUpdater
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.PinnedFolderRepository
 import net.thunderbird.feature.spamdigest.SpamDigestScheduler
-import net.thunderbird.legacy.logging.Log
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.core.module.Module
@@ -88,7 +87,6 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
 
         // Start Koin early so it is ready by the time content providers are initialized.
         DI.start(this, listOf(provideAppModule()))
-        Log.logger = logger
 
         super.attachBaseContext(base)
     }

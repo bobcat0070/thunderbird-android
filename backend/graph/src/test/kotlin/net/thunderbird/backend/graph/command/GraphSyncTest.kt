@@ -32,7 +32,7 @@ private const val FOLDER_ID = "inbox-id"
 
 class GraphSyncTest {
     private val server = MockWebServer()
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
     private val listener = RecordingSyncListener()
 
     @AfterTest

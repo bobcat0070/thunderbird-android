@@ -8,13 +8,19 @@ import com.fsck.k9.helper.ListUnsubscribeHelper
 import com.fsck.k9.helper.UnsubscribeUri
 import com.fsck.k9.mail.Header
 import com.fsck.k9.mail.internet.MimeUtility
+import net.thunderbird.components.core.logging.Logger
+import net.thunderbird.components.core.outcome.fold
 import org.apache.james.mime4j.dom.field.DateTimeField
 import org.apache.james.mime4j.field.DefaultFieldParser
 
+private const val TAG = "MessageRepository"
 private const val LIST_UNSUBSCRIBE_HEADER = "List-Unsubscribe"
 private const val LIST_UNSUBSCRIBE_POST_HEADER = "List-Unsubscribe-Post"
 
-class MessageRepository(private val messageStoreManager: MessageStoreManager) {
+class MessageRepository(
+    private val messageStoreManager: MessageStoreManager,
+    private val logger: Logger,
+) {
     fun getHeaders(messageReference: MessageReference): List<Header> {
         val messageStore = messageStoreManager.getMessageStore(messageReference.accountId)
         return messageStore.getHeaders(messageReference.folderId, messageReference.uid)
@@ -87,7 +93,13 @@ class MessageRepository(private val messageStoreManager: MessageStoreManager) {
     }
 
     private fun List<Header>.parseAddresses(headerName: String): List<Address> {
-        return Address.parse(MimeUtility.unfold(firstHeaderOrNull(headerName))).toList()
+        return Address.tryParse(MimeUtility.unfold(firstHeaderOrNull(headerName))).fold(
+            onSuccess = { it },
+            onFailure = { error ->
+                logger.error(tag = TAG, throwable = error) { "Failed to parse address list" }
+                emptyArray()
+            },
+        ).toList()
     }
 
     private fun List<Header>.parseDate(headerName: String): MessageDate {

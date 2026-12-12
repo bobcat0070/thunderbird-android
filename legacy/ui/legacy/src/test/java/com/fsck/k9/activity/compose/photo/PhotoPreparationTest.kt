@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.imageio.ImageIO
+import net.thunderbird.components.core.logging.testing.TestLogger
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -25,7 +26,7 @@ class PhotoPreparationTest : K9RobolectricTest() {
 
     private val directory by lazy { temporaryFolder.newFolder() }
     private val copier = FakePhotoCopier()
-    private val testSubject by lazy { PhotoPreparation(createFile = ::createFile, copier) }
+    private val testSubject by lazy { PhotoPreparation(createFile = ::createFile, TestLogger(), copier) }
 
     @Test
     fun `photos should be told by their content rather than their name`() {
@@ -47,7 +48,7 @@ class PhotoPreparationTest : K9RobolectricTest() {
     fun `a photo that cannot lose its location any other way should be copied without it`() {
         val photos = findPhotos(listOf(attachment("Holiday.JPG", jpegWithLocation())))
 
-        val result = PhotoPreparation(createFile = ::createFile)
+        val result = PhotoPreparation(createFile = ::createFile, TestLogger())
             .prepare(photos, true, SizeChoice.UpTo(ORIGINAL), otherBytes = 0)
 
         val photo = result.ready().single()

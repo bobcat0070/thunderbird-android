@@ -1,8 +1,8 @@
 package com.fsck.k9.mailstore
 
 import app.k9mail.legacy.mailstore.MessageStoreManager
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
-import net.thunderbird.legacy.logging.Log
 import net.thunderbird.feature.mail.message.classification.api.CLASSIFIER_VERSION
 import net.thunderbird.feature.mail.message.classification.api.ClassificationOverrideStore
 import net.thunderbird.feature.mail.message.classification.api.ClassificationSignal
@@ -23,6 +23,7 @@ class MessageClassificationTeacher(
     private val overrideStore: ClassificationOverrideStore,
     private val accountManager: LegacyAccountManager,
     private val messageStoreManager: MessageStoreManager,
+    private val logger: Logger,
     private val currentTimeMillis: () -> Long = { System.currentTimeMillis() },
 ) {
 
@@ -47,7 +48,7 @@ class MessageClassificationTeacher(
 
         val updated = applyToStoredMessages(scope, pattern, messageClass)
         // The pattern is a sender's address or domain, so only what it was taught is logged.
-        Log.d(TAG, "Taught a rule for %s, re-classified %d stored messages", messageClass, updated)
+        logger.debug(TAG) { "Taught a rule for $messageClass, re-classified $updated stored messages" }
 
         return updated
     }
@@ -93,7 +94,7 @@ class MessageClassificationTeacher(
             }.getOrElse { error ->
                 // One unreadable account database must not lose the correction for the others; the rule is
                 // already stored, so new mail is classified correctly regardless.
-                Log.e(TAG, error, "Could not re-classify stored messages for account %s", account.id)
+                logger.error(TAG, error) { "Could not re-classify stored messages for account ${account.id}" }
                 0
             }
         }

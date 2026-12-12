@@ -14,6 +14,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import net.thunderbird.app.common.account.getByUuid
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.exception.MessagingException
@@ -33,6 +34,7 @@ internal class LegacySpamDigestMailer(
     private val accountManager: LegacyAccountManager,
     private val messagingController: MessagingController,
     private val generalSettingsManager: GeneralSettingsManager,
+    private val logger: Logger,
 ) : SpamDigestMailer {
 
     override suspend fun sendToSelf(accountId: String, subject: String, body: String) {
@@ -48,7 +50,7 @@ internal class LegacySpamDigestMailer(
 
     private suspend fun buildMessage(identity: Identity, recipient: Address, subject: String, body: String) =
         suspendCancellableCoroutine { continuation ->
-            val builder = SimpleMessageBuilder.newInstance()
+            val builder = SimpleMessageBuilder.newInstance(logger)
                 .setSubject(subject)
                 .setSentDate(Date())
                 .setHideTimeZone(generalSettingsManager.getConfig().privacy.isHideTimeZone)

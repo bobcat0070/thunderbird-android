@@ -13,12 +13,12 @@ import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.search.specialFolderId
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.search.legacy.UnifiedFolderKind
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "StoredMail"
 private const val KEY_SEPARATOR = "|"
@@ -105,7 +105,11 @@ internal fun storedMailHeaders(
 /**
  * Loads a stored mail with its body, or `null` when it is gone.
  */
-internal fun loadStoredMessage(localStoreProvider: LocalStoreProvider, reference: MessageReference): LocalMessage? {
+internal fun loadStoredMessage(
+    localStoreProvider: LocalStoreProvider,
+    reference: MessageReference,
+    logger: Logger,
+): LocalMessage? {
     return try {
         val folder = localStoreProvider.getInstance(reference.accountId).getFolder(reference.folderId)
         folder.open()
@@ -113,7 +117,7 @@ internal fun loadStoredMessage(localStoreProvider: LocalStoreProvider, reference
         folder.fetch(listOf(message), FetchProfile().apply { add(FetchProfile.Item.BODY) }, null)
         message
     } catch (e: MessagingException) {
-        Log.w(TAG, e, "Couldn't load a stored message")
+        logger.warn(TAG, e) { "Couldn't load a stored message" }
         null
     }
 }

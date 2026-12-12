@@ -36,7 +36,6 @@ import net.thunderbird.feature.mail.message.reader.api.css.CssVariableNameProvid
 import net.thunderbird.legacy.core.FakeAccountDefaultsProvider
 import net.thunderbird.legacy.core.mailstore.folder.FakeLocalMessageUidPrefixProvider
 import net.thunderbird.legacy.core.mailstore.folder.FakeOutboxFolderManager
-import net.thunderbird.legacy.logging.Log
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import org.mockito.kotlin.doReturn
@@ -49,7 +48,6 @@ class TestApp : Application() {
 
         super.onCreate()
 
-        Log.logger = logger
         DI.start(
             application = this,
             modules = legacyCoreDiModule + legacyStorageDiModule + featureTelemetryDiModule + testModule,

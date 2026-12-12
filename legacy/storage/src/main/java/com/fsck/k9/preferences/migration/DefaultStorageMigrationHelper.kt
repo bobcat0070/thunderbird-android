@@ -5,7 +5,6 @@ import androidx.core.content.contentValuesOf
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.common.database.getStringOrThrow
 import net.thunderbird.core.android.common.database.map
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "DefaultStorageMigrationHelper"
 
@@ -87,7 +86,7 @@ class DefaultStorageMigrationHelper(
         val result = db.insert(TABLE_NAME, null, values)
 
         if (result == -1L) {
-            Log.e(TAG, "Error writing key '%s'", key)
+            logger.error(tag = TAG) { "Error writing key '$key'" }
         }
     }
 

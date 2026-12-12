@@ -100,6 +100,7 @@ val featureAccountSetupDiModule: Module = module {
                 clientInfoAppName = get(named("ClientInfoAppName")),
                 clientInfoAppVersion = get(named("ClientInfoAppVersion")),
                 logger = get(),
+                imapStoreFactory = get(),
             ),
             graphFolderFetcher = GraphFolderFetcher(
                 oAuth2TokenProviderFactory = get(),

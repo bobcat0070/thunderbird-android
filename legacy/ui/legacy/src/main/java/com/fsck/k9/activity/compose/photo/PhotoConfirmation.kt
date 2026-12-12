@@ -18,6 +18,7 @@ import com.fsck.k9.ui.helper.SizeFormatter
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import java.io.File
+import net.thunderbird.components.core.logging.Logger
 
 private const val PREFERENCES_NAME = "photo_confirmation"
 private const val KEY_LIMIT = "limit_megabytes"
@@ -49,7 +50,12 @@ internal object PhotoConfirmation {
         fun onCancelled()
     }
 
-    private class Request(val photos: List<Photo>, val otherBytes: Long, val callback: Callback)
+    private class Request(
+        val photos: List<Photo>,
+        val otherBytes: Long,
+        val callback: Callback,
+        val logger: Logger,
+    )
 
     /**
      * @param attachments the ones that may be changed.
@@ -60,6 +66,7 @@ internal object PhotoConfirmation {
         activity: AppCompatActivity,
         attachments: List<Attachment>,
         allAttachments: List<Attachment>,
+        logger: Logger,
         callback: Callback,
     ) {
         SendChecks.run(activity, { findPhotos(attachments) }) { photos ->
@@ -70,7 +77,7 @@ internal object PhotoConfirmation {
                 val otherBytes = allAttachments.mapNotNull { it.fileName }
                     .filter { it !in photoFiles }
                     .sumOf { File(it).length() }
-                showDialog(activity, Request(photos, otherBytes, callback))
+                showDialog(activity, Request(photos, otherBytes, callback, logger))
             }
         }
     }
@@ -126,7 +133,10 @@ internal object PhotoConfirmation {
             return
         }
 
-        val preparation = PhotoPreparation(createFile = { ComposeAttachmentFiles.create(activity) })
+        val preparation = PhotoPreparation(
+            createFile = { ComposeAttachmentFiles.create(activity) },
+            logger = request.logger,
+        )
         callback.onPreparing()
         SendChecks.run(
             activity,

@@ -6,6 +6,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import com.fsck.k9.mail.Message
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeBodyPart
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMessageHelper
@@ -14,8 +15,12 @@ import com.fsck.k9.mail.internet.TextBody
 import com.fsck.k9.mail.testing.message.buildMessage
 import com.fsck.k9.mailstore.BinaryMemoryBody
 import kotlin.test.Test
+import net.thunderbird.components.core.logging.testing.TestLogger
 
 class RiskyAttachmentsTest {
+    private val logger = TestLogger()
+    private val messageExtractor = MessageExtractor(logger)
+
     @Test
     fun `file names should be judged by their last extension`() {
         assertThat(attachmentRisk("invoice.html")).isEqualTo(AttachmentRisk.WEB_PAGE)
@@ -46,7 +51,7 @@ class RiskyAttachmentsTest {
             "tool.exe" to "application/octet-stream",
         )
 
-        val risky = findRiskyAttachments(testSubject)
+        val risky = findRiskyAttachments(testSubject, messageExtractor, logger)
 
         assertThat(risky).containsExactly(
             RiskyAttachment("invoice.html", AttachmentRisk.WEB_PAGE),
@@ -63,7 +68,7 @@ class RiskyAttachmentsTest {
             }
         }
 
-        assertThat(findRiskyAttachments(testSubject)).isEmpty()
+        assertThat(findRiskyAttachments(testSubject, messageExtractor, logger)).isEmpty()
     }
 
     @Test
@@ -73,7 +78,7 @@ class RiskyAttachmentsTest {
             "documents.zip" to "application/zip",
         )
 
-        assertThat(findRiskyAttachments(testSubject))
+        assertThat(findRiskyAttachments(testSubject, messageExtractor, logger))
             .containsExactly(RiskyAttachment("documents.zip", AttachmentRisk.LOCKED_ARCHIVE))
     }
 
@@ -84,7 +89,7 @@ class RiskyAttachmentsTest {
             "photos.zip" to "application/zip",
         )
 
-        assertThat(findRiskyAttachments(testSubject)).isEmpty()
+        assertThat(findRiskyAttachments(testSubject, messageExtractor, logger)).isEmpty()
     }
 
     @Test
@@ -92,7 +97,7 @@ class RiskyAttachmentsTest {
         val encryptedZipStart = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x01, 0x00, 0x08, 0x00)
         val testSubject = messageWithZip(name = "files.zip", bytes = encryptedZipStart)
 
-        assertThat(findRiskyAttachments(testSubject))
+        assertThat(findRiskyAttachments(testSubject, messageExtractor, logger))
             .containsExactly(RiskyAttachment("files.zip", AttachmentRisk.LOCKED_ARCHIVE))
     }
 
@@ -101,7 +106,7 @@ class RiskyAttachmentsTest {
         val plainZipStart = byteArrayOf(0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x08, 0x00)
         val testSubject = messageWithZip(name = "files.zip", bytes = plainZipStart)
 
-        assertThat(findRiskyAttachments(testSubject)).isEmpty()
+        assertThat(findRiskyAttachments(testSubject, messageExtractor, logger)).isEmpty()
     }
 
     private fun messageWithAttachments(text: String, vararg attachments: Pair<String, String>) = buildMessage {

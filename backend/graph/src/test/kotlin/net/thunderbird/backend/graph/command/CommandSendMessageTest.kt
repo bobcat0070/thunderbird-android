@@ -16,6 +16,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import net.thunderbird.backend.graph.FakeOAuth2TokenProvider
 import net.thunderbird.backend.graph.api.GraphApiClient
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.exception.MessagingException
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -43,7 +44,7 @@ class CommandSendMessageTest {
     fun `sending should post base64 MIME as text plain`() {
         server.enqueue(MockResponse().setResponseCode(202))
 
-        CommandSendMessage(createClient()).sendMessage(message("Hello there"))
+        CommandSendMessage(createClient(), TestLogger()).sendMessage(message("Hello there"))
 
         val request = server.takeRequest()
         assertThat(request.path).isEqualTo("/v1.0/me/sendMail")
@@ -58,7 +59,7 @@ class CommandSendMessageTest {
     fun `uploading should create the message in the given folder and return its id`() {
         server.enqueue(MockResponse().setBody("""{"id":"created-id"}"""))
 
-        val result = CommandSendMessage(createClient()).uploadMessage("drafts-id", message("Draft body"))
+        val result = CommandSendMessage(createClient(), TestLogger()).uploadMessage("drafts-id", message("Draft body"))
 
         assertThat(result).isEqualTo("created-id")
         assertThat(server.takeRequest().path).isEqualTo("/v1.0/me/mailFolders/drafts-id/messages")
@@ -70,7 +71,7 @@ class CommandSendMessageTest {
         val oversizedMessage = message("x".repeat(5 * 1024 * 1024))
 
         val exception = assertFailure {
-            CommandSendMessage(createClient()).sendMessage(oversizedMessage)
+            CommandSendMessage(createClient(), TestLogger()).sendMessage(oversizedMessage)
         }.isInstanceOf<MessagingException>()
 
         exception.transform { it.isPermanentFailure }.isEqualTo(true)
@@ -159,7 +160,7 @@ class CommandSendMessageTest {
     /**
      * A sender whose one-request limit is small, so a test does not need megabytes of message to go past it.
      */
-    private fun smallLimitSender() = CommandSendMessage(createClient(), maxInlineMimeBytes = 4000)
+    private fun smallLimitSender() = CommandSendMessage(createClient(), TestLogger(), maxInlineMimeBytes = 4000)
 
     private fun messageWithAttachment(attachment: ByteArray): MimeMessage {
         val encoded = attachment.toByteString().base64().chunked(76).joinToString(CRLF)
@@ -185,7 +186,7 @@ class CommandSendMessageTest {
             "",
         ).joinToString(CRLF)
 
-        return MimeMessage.parseMimeMessage(mime.byteInputStream(), true)
+        return MimeMessage.parseMimeMessage(mime.byteInputStream(), true, TestLogger())
     }
 
     private fun message(text: String): MimeMessage {

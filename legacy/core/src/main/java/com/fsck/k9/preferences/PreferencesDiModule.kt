@@ -55,6 +55,7 @@ internal val preferencesDiModule = module {
             notificationSettingsUpdater = get(),
             filePrefixProvider = get(),
             externalGlobalSettings = getAll(),
+            logger = get(),
         )
     }
     factory {
@@ -230,24 +231,25 @@ internal val preferencesDiModule = module {
         )
     } bind DrawerConfigManager::class
 
-    factory { SettingsFileParser() }
+    factory { SettingsFileParser(logger = get()) }
 
-    factory { GeneralSettingsValidator() }
-    factory { GeneralSettingsUpgrader() }
+    factory { GeneralSettingsValidator(logger = get()) }
+    factory { GeneralSettingsUpgrader(logger = get()) }
     factory {
         GeneralSettingsWriter(
             storageProvider = get(),
             generalSettingsManager = get(),
             changePublisher = get(),
             externalGlobalSettings = getAll(),
+            logger = get(),
         )
     }
 
-    factory { AccountSettingsValidator() }
+    factory { AccountSettingsValidator(logger = get()) }
 
-    factory { IdentitySettingsUpgrader(generalSettingsManager = get()) }
-    factory { FolderSettingsUpgrader(generalSettingsManager = get()) }
-    factory { ServerSettingsUpgrader(generalSettingsManager = get()) }
+    factory { IdentitySettingsUpgrader(generalSettingsManager = get(), logger = get()) }
+    factory { FolderSettingsUpgrader(generalSettingsManager = get(), logger = get()) }
+    factory { ServerSettingsUpgrader(generalSettingsManager = get(), logger = get()) }
 
     factory {
         AccountSettingsUpgrader(
@@ -255,6 +257,7 @@ internal val preferencesDiModule = module {
             folderSettingsUpgrader = get(),
             serverSettingsUpgrader = get(),
             generalSettingsManager = get(),
+            logger = get(),
         )
     }
 
@@ -268,7 +271,8 @@ internal val preferencesDiModule = module {
             serverSettingsDtoSerializer = get(),
             context = get(),
             generalSettingsManager = get(),
-            avatarImageRepository = get()
+            avatarImageRepository = get(),
+            logger = get(),
         )
     }
 
@@ -284,6 +288,7 @@ internal val preferencesDiModule = module {
             generalSettingsWriter = get(),
             accountSettingsWriter = get(),
             unifiedInboxConfigurator = get(),
+            logger = get(),
         )
     }
 

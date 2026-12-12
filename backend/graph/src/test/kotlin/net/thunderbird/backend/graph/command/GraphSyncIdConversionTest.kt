@@ -31,7 +31,7 @@ private const val FOLDER_ID = "inbox-id"
  */
 class GraphSyncIdConversionTest {
     private val server = MockWebServer()
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
     private val failures = mutableListOf<String>()
 
     @AfterTest

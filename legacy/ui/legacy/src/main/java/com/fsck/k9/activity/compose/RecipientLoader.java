@@ -29,7 +29,7 @@ import com.fsck.k9.mail.Address;
 import com.fsck.k9.view.RecipientSelectView.Recipient;
 import com.fsck.k9.view.RecipientSelectView.RecipientCryptoStatus;
 import org.apache.james.mime4j.util.CharsetUtil;
-import net.thunderbird.legacy.logging.Log;
+import net.thunderbird.components.core.logging.Logger;
 
 import static java.lang.String.CASE_INSENSITIVE_ORDER;
 
@@ -142,12 +142,14 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
     private final String cryptoProvider;
     private final ContentResolver contentResolver;
     private final RecipientSuggestions suggestions;
+    private final Logger logger;
 
     private List<Recipient> cachedRecipients;
     private ForceLoadContentObserver observerContact, observerKey;
 
-    private RecipientLoader(Context context, RecipientSuggestions suggestions) {
+    private RecipientLoader(Context context, Logger logger, RecipientSuggestions suggestions) {
         super(context);
+        this.logger = logger;
         this.suggestions = suggestions;
         this.query = null;
         this.lookupKeyUri = null;
@@ -158,9 +160,10 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
         this.contentResolver = context.getContentResolver();
     }
 
-    public RecipientLoader(Context context, String cryptoProvider, String query,
+    public RecipientLoader(Context context, Logger logger, String cryptoProvider, String query,
             RecipientSuggestions suggestions) {
         super(context);
+        this.logger = logger;
         this.suggestions = suggestions;
         this.query = query;
         this.lookupKeyUri = null;
@@ -171,9 +174,10 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
         contentResolver = context.getContentResolver();
     }
 
-    public RecipientLoader(Context context, String cryptoProvider, RecipientSuggestions suggestions,
-            Address... addresses) {
+    public RecipientLoader(Context context, Logger logger, String cryptoProvider,
+            RecipientSuggestions suggestions, Address... addresses) {
         super(context);
+        this.logger = logger;
         this.suggestions = suggestions;
         this.query = null;
         this.addresses = addresses;
@@ -184,9 +188,10 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
         contentResolver = context.getContentResolver();
     }
 
-    public RecipientLoader(Context context, String cryptoProvider, Uri contactUri, boolean isLookupKey,
-            RecipientSuggestions suggestions) {
+    public RecipientLoader(Context context, Logger logger, String cryptoProvider, Uri contactUri,
+            boolean isLookupKey, RecipientSuggestions suggestions) {
         super(context);
+        this.logger = logger;
         this.suggestions = suggestions;
         this.query = null;
         this.addresses = null;
@@ -197,9 +202,9 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
         contentResolver = context.getContentResolver();
     }
 
-    public static RecipientLoader getMostContactedRecipientLoader(Context context, final int maxRecipients,
-            RecipientSuggestions suggestions) {
-        return new RecipientLoader(context, suggestions) {
+    public static RecipientLoader getMostContactedRecipientLoader(Context context, Logger logger,
+            final int maxRecipients, RecipientSuggestions suggestions) {
+        return new RecipientLoader(context, logger, suggestions) {
             @Override
             public List<Recipient> loadInBackground() {
                 return super.fillMostContacted(maxRecipients);
@@ -287,7 +292,7 @@ public class RecipientLoader extends AsyncTaskLoader<List<Recipient>> {
                 return;
             }
         } catch (Exception e) {
-            Log.e(TAG, e, "Couldn't obtain recipients from crypto provider!");
+            logger.error(TAG, e, () -> "Couldn't obtain recipients from crypto provider!");
             return;
         }
 

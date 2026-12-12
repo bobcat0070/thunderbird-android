@@ -15,7 +15,7 @@ import com.fsck.k9.helper.ClipboardManager
 import com.fsck.k9.mailstore.AttachmentResolver
 import com.fsck.k9.ui.R
 import com.fsck.k9.view.MessageWebView.OnPageFinishedListener
-import net.thunderbird.legacy.logging.Log
+import net.thunderbird.components.core.logging.Logger
 
 private const val TAG = "K9WebViewClient"
 
@@ -28,6 +28,7 @@ class K9WebViewClient(
     private val linkConfirmation: LinkConfirmation,
     private val attachmentResolver: AttachmentResolver?,
     private val onPageFinishedListener: OnPageFinishedListener?,
+    private val logger: Logger,
     private val displayedHtml: String? = null,
     private val senderAddress: String? = null,
 ) : WebViewClient() {
@@ -127,7 +128,7 @@ class K9WebViewClient(
                 addCacheControlHeader()
             }
         } catch (e: Exception) {
-            Log.e(TAG, e, "Error while intercepting URI: %s", uri)
+            logger.error(tag = TAG, throwable = e) { "Error while intercepting URI: $uri" }
             RESULT_DUMMY_RESPONSE
         }
     }
@@ -150,7 +151,9 @@ class K9WebViewClient(
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
         super.onReceivedError(view, request, error)
         if (request.isForMainFrame) {
-            Log.d(TAG, "Message WebView load error: %d %s for %s", error.errorCode, error.description, request.url)
+            logger.debug(tag = TAG) {
+                "Message WebView load error: ${error.errorCode} ${error.description} for ${request.url}"
+            }
         }
     }
 

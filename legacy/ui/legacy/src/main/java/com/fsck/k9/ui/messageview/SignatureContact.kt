@@ -7,6 +7,7 @@ import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.widget.Toast
 import com.fsck.k9.mail.Message
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mailstore.LocalMessage
 import com.fsck.k9.mailstore.hasDmarcFail
 import com.fsck.k9.mailstore.senderDomainOf
@@ -45,8 +46,8 @@ internal object SignatureContact {
      * Reads the signature of the message's own text. Reads the body, so it belongs off the main thread.
      */
     @JvmStatic
-    fun findDetails(message: Message): SignatureDetails? {
-        val text = messagePlainText(message) ?: return null
+    fun findDetails(message: Message, messageExtractor: MessageExtractor): SignatureDetails? {
+        val text = messagePlainText(message, messageExtractor) ?: return null
         return findSignatureDetails(text, message.from?.firstOrNull()?.personal)
     }
 

@@ -20,6 +20,8 @@ internal val appCommonFeatureAttachmentsDiModule = module {
             messagingController = get(),
             attachmentInfoExtractor = get(),
             attachmentViewer = get(),
+            messageExtractor = get(),
+            logger = get(),
         )
     }
 }

@@ -24,7 +24,7 @@ import net.thunderbird.feature.account.storage.legacy.LegacyAccountStorageHandle
 import net.thunderbird.feature.account.storage.legacy.LegacyAccountStorageHandler.Companion.IDENTITY_NAME_KEY
 import net.thunderbird.feature.mail.folder.api.data.repository.FolderQueryRepository
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
-import net.thunderbird.legacy.logging.Log
+import net.thunderbird.components.core.logging.Logger
 import org.xmlpull.v1.XmlSerializer
 import androidx.core.net.toUri
 import android.util.Base64
@@ -42,6 +42,7 @@ class SettingsExporter(
     private val notificationSettingsUpdater: NotificationSettingsUpdater,
     private val filePrefixProvider: FilePrefixProvider,
     private val externalGlobalSettings: List<ExternalGlobalSettings> = emptyList(),
+    private val logger: Logger,
 ) {
     @Throws(SettingsImportExportException::class)
     suspend fun exportToUri(includeGlobals: Boolean, accountUuids: Set<String>, uri: Uri) {
@@ -76,7 +77,7 @@ class SettingsExporter(
             serializer.attribute(null, VERSION_ATTRIBUTE, Settings.VERSION.toString())
             serializer.attribute(null, FILE_FORMAT_ATTRIBUTE, FILE_FORMAT_VERSION.toString())
 
-            Log.i(TAG, "Exporting preferences")
+            logger.info(tag = TAG) { "Exporting preferences" }
 
             val storage = storageProvider.storage
 
@@ -111,7 +112,9 @@ class SettingsExporter(
         } catch (e: Exception) {
             // An error here could mean we export notification settings that don't reflect the current configuration
             // of the notification channels. But we prefer stale data over failing the export.
-            Log.w(TAG, e, "Error while updating accounts with notification configuration from system")
+            logger.warn(tag = TAG, throwable = e) {
+                "Error while updating accounts with notification configuration from system"
+            }
         }
     }
 
@@ -125,15 +128,13 @@ class SettingsExporter(
                 try {
                     writeKeyAndPrettyValueFromSetting(serializer, key, setting, valueString)
                 } catch (e: InvalidSettingValueException) {
-                    Log.w(
-                        TAG,
-                        "Global setting \"%s\" has invalid value \"%s\" in preference storage. This shouldn't happen!",
-                        key,
-                        valueString,
-                    )
+                    logger.warn(tag = TAG) {
+                        "Global setting \"$key\" has invalid value \"$valueString\" in preference storage. " +
+                            "This shouldn't happen!"
+                    }
                 }
             } else {
-                Log.d(TAG, "Couldn't find key \"%s\" in preference storage. Using default value.", key)
+                logger.debug(tag = TAG) { "Couldn't find key \"$key\" in preference storage. Using default value." }
                 writeKeyAndDefaultValueFromSetting(serializer, key, setting)
             }
         }
@@ -303,14 +304,10 @@ class SettingsExporter(
                 try {
                     writeKeyAndPrettyValueFromSetting(serializer, keyPart, setting, valueString)
                 } catch (e: InvalidSettingValueException) {
-                    Log.w(
-                        TAG,
-                        "Account setting \"%s\" (%s) has invalid value \"%s\" in preference storage. " +
-                            "This shouldn't happen!",
-                        keyPart,
-                        account,
-                        valueString,
-                    )
+                    logger.warn(tag = TAG) {
+                        "Account setting \"$keyPart\" ($account) has invalid value \"$valueString\" in preference " +
+                            "storage. This shouldn't happen!"
+                    }
                 }
             }
         }
@@ -336,11 +333,11 @@ class SettingsExporter(
                 input.readAtMost(MAX_AVATAR_IMAGE_BYTES)
             }
         } catch (e: IOException) {
-            Log.w(TAG, e, "Avatar image could not be exported")
+            logger.warn(tag = TAG, throwable = e) { "Avatar image could not be exported" }
             null
         } catch (e: SecurityException) {
             // A picture picked through another app whose grant has since lapsed: the export goes on without it.
-            Log.w(TAG, e, "Avatar image could not be exported")
+            logger.warn(tag = TAG, throwable = e) { "Avatar image could not be exported" }
             null
         } ?: return
 
@@ -455,13 +452,10 @@ class SettingsExporter(
                     try {
                         writeKeyAndPrettyValueFromSetting(serializer, identityKey, setting, valueString)
                     } catch (e: InvalidSettingValueException) {
-                        Log.w(
-                            TAG,
-                            "Identity setting \"%s\" has invalid value \"%s\" in preference storage. " +
-                                "This shouldn't happen!",
-                            identityKey,
-                            valueString,
-                        )
+                        logger.warn(tag = TAG) {
+                            "Identity setting \"$identityKey\" has invalid value \"$valueString\" in preference " +
+                                "storage. This shouldn't happen!"
+                        }
                     }
                 }
             }
@@ -498,12 +492,10 @@ class SettingsExporter(
                 try {
                     writeKeyAndPrettyValueFromSetting(serializer, key, setting, value)
                 } catch (e: InvalidSettingValueException) {
-                    Log.w(
-                        TAG,
-                        "Folder setting \"%s\" has invalid value \"%s\" in preference storage. This shouldn't happen!",
-                        key,
-                        value,
-                    )
+                    logger.warn(tag = TAG) {
+                        "Folder setting \"$key\" has invalid value \"$value\" in preference storage. " +
+                            "This shouldn't happen!"
+                    }
                 }
             }
         }

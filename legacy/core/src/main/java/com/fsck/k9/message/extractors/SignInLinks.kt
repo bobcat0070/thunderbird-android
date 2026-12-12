@@ -85,15 +85,15 @@ fun looksLikeSignInMail(subject: String?): Boolean = subject != null && SIGN_IN_
  *
  * @return the link's address as written in the message, or `null` when there is none.
  */
-fun findSignInLink(message: Part, subject: String?): String? {
+fun findSignInLink(message: Part, subject: String?, messageExtractor: MessageExtractor): String? {
     if (!looksLikeSignInMail(subject)) return null
 
-    val html = MimeUtility.findFirstPartByMimeType(message, "text/html")?.let(MessageExtractor::getTextFromPart)
+    val html = MimeUtility.findFirstPartByMimeType(message, "text/html")?.let(messageExtractor::getTextFromPart)
     return if (html != null) {
         findSignInLinkInHtml(html)
     } else {
         MimeUtility.findFirstPartByMimeType(message, "text/plain")
-            ?.let(MessageExtractor::getTextFromPart)
+            ?.let(messageExtractor::getTextFromPart)
             ?.let(::findSignInLinkInText)
     }
 }

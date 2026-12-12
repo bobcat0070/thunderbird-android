@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.backend.graph.FakeOAuth2TokenProvider
 import net.thunderbird.backend.graph.api.GraphApiClient
+import net.thunderbird.components.core.logging.testing.TestLogger
 import net.thunderbird.core.common.mail.Flag
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -32,7 +33,7 @@ private const val FOLDER_ID = "inbox-id"
 
 class CommandDownloadMessageTest {
     private val server = MockWebServer()
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
 
     @BeforeTest
     fun setUp() {
@@ -176,6 +177,7 @@ class CommandDownloadMessageTest {
             baseUrl = server.url("/v1.0/").toString(),
             sleeper = { },
         ),
+        logger = TestLogger(),
     )
 
     private companion object {

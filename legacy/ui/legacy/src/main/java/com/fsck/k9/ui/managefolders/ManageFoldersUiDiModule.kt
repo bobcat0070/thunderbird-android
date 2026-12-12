@@ -12,6 +12,7 @@ internal val manageFoldersUiDiModule = module {
             messagingController = get(),
             messageStoreManager = get(),
             categoryGroupingStore = get(),
+            logger = get(),
         )
     }
 }

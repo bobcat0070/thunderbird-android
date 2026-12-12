@@ -27,7 +27,6 @@ import net.thunderbird.backend.graph.command.CommandSetFlag
 import net.thunderbird.backend.graph.command.FOLDER_EXTRA_ID_FORMAT
 import net.thunderbird.backend.graph.command.GraphContactStore
 import net.thunderbird.backend.graph.command.GraphContactSync
-import net.thunderbird.backend.graph.command.GraphContactUpdate
 import net.thunderbird.backend.graph.command.GraphSync
 import net.thunderbird.backend.graph.command.ID_FORMAT_IMMUTABLE
 import net.thunderbird.backend.graph.command.reportActionForMove
@@ -58,12 +57,12 @@ class GraphBackend internal constructor(
 ) : Backend, DirectorySearcher {
     private val commandRefreshFolderList = CommandRefreshFolderList(backendStorage, client)
     private val commandSync = GraphSync(backendStorage, client, logger)
-    private val commandDownloadMessage = CommandDownloadMessage(backendStorage, client)
+    private val commandDownloadMessage = CommandDownloadMessage(backendStorage, client, logger)
     private val commandSetFlag = CommandSetFlag(client)
     private val commandMoveOrCopy = CommandMoveOrCopy(client)
     private val commandReportJunk = CommandReportJunk(client, logger)
     private val commandDelete = CommandDelete(client)
-    private val commandSendMessage = CommandSendMessage(client)
+    private val commandSendMessage = CommandSendMessage(client, logger)
     private val commandSearch = CommandSearch(client)
     private val commandContactSync = GraphContactSync(client, contactStore, logger)
 

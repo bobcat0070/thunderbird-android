@@ -30,7 +30,7 @@ private const val FOLDER_ID = "inbox-id"
 class GraphLastActionBackfillTest {
     private val graph = FakeLastActionGraph()
     private val server = MockWebServer().apply { dispatcher = graph }
-    private val backendStorage = InMemoryBackendStorage()
+    private val backendStorage = InMemoryBackendStorage(TestLogger())
     private val listener = FlagChangeListener()
     private val testSubject = GraphLastActionBackfill(
         GraphLastActionReader(

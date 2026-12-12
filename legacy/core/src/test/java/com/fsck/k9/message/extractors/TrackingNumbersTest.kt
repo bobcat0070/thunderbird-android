@@ -4,10 +4,14 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.testing.message.buildMessage
 import kotlin.test.Test
+import net.thunderbird.components.core.logging.testing.TestLogger
 
 class TrackingNumbersTest {
+    private val messageExtractor = MessageExtractor(TestLogger())
+
     @Test
     fun `a UPS number should be found, written in groups or not`() {
         assertThat(findTrackingNumberInText("Your package shipped. Tracking number: 1Z999AA10123456784"))
@@ -76,7 +80,7 @@ class TrackingNumbersTest {
             )
         }
 
-        val trackingNumber = findTrackingNumber(testSubject, subject = "Shipped: your order")
+        val trackingNumber = findTrackingNumber(testSubject, subject = "Shipped: your order", messageExtractor)
 
         assertThat(trackingNumber?.url).isEqualTo("https://www.ups.com/track?tracknum=1Z999AA10123456784")
     }

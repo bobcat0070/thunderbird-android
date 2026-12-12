@@ -26,7 +26,7 @@ internal val contactsDiModule = module {
     single { ContactLetterExtractor() }
     factory { ContactLetterBitmapConfig(context = get(), themeManager = get(), messageListPreferencesManager = get()) }
     factory { ContactLetterBitmapCreator(letterExtractor = get(), config = get()) }
-    factory { ContactPhotoLoader(contentResolver = get(), contactRepository = get()) }
+    factory { ContactPhotoLoader(contentResolver = get(), contactRepository = get(), logger = get()) }
     factory { ContactPictureLoader(context = get(), contactLetterBitmapCreator = get()) }
     single(named("gravatarHttpClient")) { senderPictureHttpClient(GRAVATAR_TIMEOUT_SECONDS) }
     // Unsubscribe addresses are the sender's choice, like picture addresses, so they go through the same client

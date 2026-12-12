@@ -23,6 +23,7 @@ internal val settingsUiDiModule = module {
         GeneralSettingsViewModel(
             logcatExporter = get(),
             syncDebugLogExporter = get(),
+            logger = get(),
         )
     }
     factory {

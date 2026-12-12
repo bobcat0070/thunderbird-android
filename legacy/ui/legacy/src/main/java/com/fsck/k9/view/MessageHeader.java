@@ -53,6 +53,7 @@ import com.fsck.k9.helper.ClipboardManager;
 import com.fsck.k9.helper.MessageHelper;
 import com.fsck.k9.mail.Address;
 import com.fsck.k9.mail.Message;
+import com.fsck.k9.mail.internet.MessageExtractor;
 import com.fsck.k9.ui.R;
 import com.fsck.k9.ui.helper.BottomBaselineTextView;
 import com.fsck.k9.ui.helper.RelativeDateTimeFormatter;
@@ -98,6 +99,7 @@ import com.fsck.k9.ui.messageview.PlusAddressLeakNote;
 import com.fsck.k9.ui.messageview.MessageQrCodes;
 import com.fsck.k9.ui.messageview.SenderNotes;
 import com.fsck.k9.ui.messageview.SignatureContact;
+import net.thunderbird.components.core.logging.Logger;
 import net.thunderbird.feature.impersonation.FirstTimeSenderChecker;
 import net.thunderbird.feature.impersonation.ReplyToChecker;
 import net.thunderbird.feature.impersonation.ReplyToMismatch;
@@ -118,6 +120,8 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
     private final ReplyActionStrategy<LegacyAccount, Message> replyActionStrategy = DI.get(ReplyActionStrategy.class);
     private final MessageHelper messageHelper = DI.get(MessageHelper.class);
     private final AuthenticationServerTrust authenticationServerTrust = DI.get(AuthenticationServerTrust.class);
+    private final MessageExtractor messageExtractor = DI.get(MessageExtractor.class);
+    private final Logger logger = DI.get(Logger.class);
 
     /**
      * The account of the message on screen, whose server is the one whose verdict on the sender is believed.
@@ -691,18 +695,20 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
 
         markVerificationExecutor.execute(() -> {
             String riskyAttachments = SecurityNotes.riskyAttachmentsText(getContext(),
-                    RiskyAttachmentsKt.findRiskyAttachments(message));
+                    RiskyAttachmentsKt.findRiskyAttachments(message, messageExtractor, logger));
             String breachNotice = null;
             if (mayShowBreachNotice &&
-                    SecurityAlertKt.findBreachNotice(message, message.getSubject(), isNewsletter)) {
+                    SecurityAlertKt.findBreachNotice(message, message.getSubject(), isNewsletter,
+                            messageExtractor)) {
                 breachNotice = SecurityNotes.breachNoticeText(getContext(), senderAddress,
                         DI.get(PlusAddressLookup.class).addressesGivenTo(senderAddress));
             }
             String breachNoticeText = breachNotice;
-            String qrLink = MessageQrCodes.findQrLink(message);
-            String link = SignInLinksKt.findSignInLink(message, message.getSubject());
-            TrackingNumber trackingNumber = TrackingNumbersKt.findTrackingNumber(message, message.getSubject());
-            SignatureDetails details = mayOfferContact ? SignatureContact.findDetails(message) : null;
+            String qrLink = MessageQrCodes.findQrLink(message, logger);
+            String link = SignInLinksKt.findSignInLink(message, message.getSubject(), messageExtractor);
+            TrackingNumber trackingNumber = TrackingNumbersKt.findTrackingNumber(message, message.getSubject(),
+                    messageExtractor);
+            SignatureDetails details = mayOfferContact ? SignatureContact.findDetails(message, messageExtractor) : null;
             String linkHost = link != null ? DeceptiveLinksKt.hostOf(link) : null;
             boolean isThreatListedLink = linkHost != null && isThreatListed(linkHost);
             String offeredLink = linkHost != null && !isThreatListedLink ? link : null;

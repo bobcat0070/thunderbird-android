@@ -2,10 +2,12 @@ package com.fsck.k9.message.extractors
 
 import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.Part
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mail.internet.MimeParameterDecoder
 import com.fsck.k9.mail.internet.MimeUtility
 import java.io.IOException
 import java.io.InputStream
+import net.thunderbird.components.core.logging.Logger
 
 /**
  * Why an attachment is one phishing and malware mail is known to send.
@@ -102,13 +104,17 @@ fun attachmentRisk(fileName: String?): AttachmentRisk? {
  *
  * @return the risky attachments, in the order the message has them.
  */
-fun findRiskyAttachments(message: Part): List<RiskyAttachment> {
+fun findRiskyAttachments(
+    message: Part,
+    messageExtractor: MessageExtractor,
+    logger: Logger,
+): List<RiskyAttachment> {
     val attachments = namedParts(message).take(MAX_ATTACHMENTS).toList()
     if (attachments.isEmpty()) return emptyList()
 
-    val mentionsPassword by lazy { mentionsPassword(message) }
+    val mentionsPassword by lazy { mentionsPassword(message, messageExtractor) }
     return attachments.mapNotNull { (name, part) ->
-        val risk = attachmentRisk(name) ?: if (isArchive(name) && (isEncryptedZip(part) || mentionsPassword)) {
+        val risk = attachmentRisk(name) ?: if (isArchive(name) && (isEncryptedZip(part, logger) || mentionsPassword)) {
             AttachmentRisk.LOCKED_ARCHIVE
         } else {
             null
@@ -134,16 +140,16 @@ private fun fileNameOf(part: Part): String? {
 
 private fun isArchive(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in ARCHIVE_EXTENSIONS
 
-private fun mentionsPassword(message: Part): Boolean {
-    val text = messageText(message, MAX_TEXT_LENGTH)
+private fun mentionsPassword(message: Part, messageExtractor: MessageExtractor): Boolean {
+    val text = messageText(message, MAX_TEXT_LENGTH, messageExtractor)
     return text != null && PASSWORD_WORD.containsMatchIn(text)
 }
 
 @Suppress("SwallowedException", "TooGenericExceptionCaught", "ReturnCount")
-private fun isEncryptedZip(part: Part): Boolean {
+private fun isEncryptedZip(part: Part, logger: Logger): Boolean {
     val header = try {
         val body = part.body ?: return false
-        MimeUtility.decodeBody(body)?.use { input -> input.readStart(ZIP_HEADER_BYTES) } ?: return false
+        MimeUtility.decodeBody(body, logger)?.use { input -> input.readStart(ZIP_HEADER_BYTES) } ?: return false
     } catch (e: IOException) {
         // Not downloaded, or not readable: the password in the text is all there is to go on.
         return false

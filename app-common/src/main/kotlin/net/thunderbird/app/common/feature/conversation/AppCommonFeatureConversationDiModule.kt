@@ -16,6 +16,7 @@ internal val appCommonFeatureConversationDiModule = module {
             messagingController = get(),
             extractorFactory = get(),
             htmlSettingsProvider = get(),
+            logger = get(),
         )
     }
 }

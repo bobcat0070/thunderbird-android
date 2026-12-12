@@ -25,6 +25,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.common.feature.newsletter.NAME_SEPARATOR
 import net.thunderbird.app.common.feature.newsletter.SENDER_ADDRESS_CONDITION
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.exception.MessagingException
@@ -35,7 +36,6 @@ import net.thunderbird.feature.attachments.SenderAttachmentRepository
 import net.thunderbird.feature.attachments.SenderAttachments
 import net.thunderbird.feature.attachments.StoredAttachment
 import net.thunderbird.feature.search.legacy.UnifiedFolderKind
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "SenderAttachments"
 
@@ -76,6 +76,8 @@ internal class LegacySenderAttachmentRepository(
     private val messagingController: MessagingController,
     private val attachmentInfoExtractor: AttachmentInfoExtractor,
     private val attachmentViewer: StoredAttachmentViewer,
+    private val messageExtractor: MessageExtractor,
+    private val logger: Logger,
 ) : SenderAttachmentRepository {
 
     /**
@@ -241,7 +243,7 @@ internal class LegacySenderAttachmentRepository(
             folder.fetch(listOf(message), fetchProfile, null)
             message
         } catch (e: MessagingException) {
-            Log.w(TAG, e, "Couldn't load a message to list its attachments")
+            logger.warn(TAG, e) { "Couldn't load a message to list its attachments" }
             null
         }
     }
@@ -251,7 +253,7 @@ internal class LegacySenderAttachmentRepository(
      */
     private fun attachmentsOf(message: Message): List<AttachmentViewInfo> {
         val parts = mutableListOf<Part>()
-        MessageExtractor.findViewablesAndAttachments(message, null, parts)
+        messageExtractor.findViewablesAndAttachments(message, null, parts)
         return attachmentInfoExtractor.extractAttachmentInfoForView(parts).filterNot { it.inlineAttachment }
     }
 

@@ -4,7 +4,7 @@ import android.net.Uri
 import com.fsck.k9.activity.misc.Attachment
 import java.io.File
 import java.io.IOException
-import net.thunderbird.legacy.logging.Log
+import net.thunderbird.components.core.logging.Logger
 
 private const val TAG = "PhotoPreparation"
 private const val JPEG_EXTENSION = ".jpg"
@@ -123,6 +123,7 @@ internal fun estimatedSize(photos: List<Photo>, longSide: Int): Long {
  */
 internal class PhotoPreparation(
     private val createFile: () -> File,
+    private val logger: Logger,
     private val copier: PhotoCopier = PhotoPreparer,
 ) {
     /**
@@ -141,7 +142,7 @@ internal class PhotoPreparation(
                 is SizeChoice.Fit -> fit(photos, removeLocation, sizeChoice.bytes, otherBytes)
             }
         } catch (e: IOException) {
-            Log.w(TAG, e, "A photo could not be changed")
+            logger.warn(TAG, e) { "A photo could not be changed" }
             PreparationResult.Failed
         }
     }

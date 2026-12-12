@@ -26,7 +26,7 @@ import com.fsck.k9.mail.message.MessageHeaderParser;
 import com.fsck.k9.mailstore.LockableDatabase.DbCallback;
 import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType;
 import net.thunderbird.feature.account.AccountId;
-import net.thunderbird.legacy.logging.Log;
+import net.thunderbird.components.core.logging.Logger;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.feature.mail.message.classification.api.MessageClass;
 import net.thunderbird.feature.mail.message.classification.api.MessageClassificationKt;
@@ -55,23 +55,28 @@ public class LocalMessage extends MimeMessage {
     private LocalFolder mFolder;
     private final GeneralSettingsManager generalSettingsManager;
     private final LocalMessageUidPrefixProvider localMessageUidPrefixProvider;
+    private final Logger logger;
 
     LocalMessage(LocalStore localStore, String uid, LocalFolder folder, GeneralSettingsManager generalSettingsManager,
-        LocalMessageUidPrefixProvider localMessageUidPrefixProvider) {
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider, Logger logger) {
         this.localStore = localStore;
         this.mUid = uid;
         this.mFolder = folder;
         this.generalSettingsManager = generalSettingsManager;
         this.localMessageUidPrefixProvider = localMessageUidPrefixProvider;
+        this.logger = logger;
+        setDecodingLogger(logger);
     }
 
     LocalMessage(LocalStore localStore, long databaseId, LocalFolder folder, GeneralSettingsManager generalSettingsManager,
-        LocalMessageUidPrefixProvider localMessageUidPrefixProvider) {
+        LocalMessageUidPrefixProvider localMessageUidPrefixProvider, Logger logger) {
         this.localStore = localStore;
         this.databaseId = databaseId;
         this.mFolder = folder;
         this.generalSettingsManager = generalSettingsManager;
         this.localMessageUidPrefixProvider = localMessageUidPrefixProvider;
+        this.logger = logger;
+        setDecodingLogger(logger);
     }
 
 
@@ -96,7 +101,7 @@ public class LocalMessage extends MimeMessage {
 
                 catch (Exception e) {
                     if (!"X_BAD_FLAG".equals(flag)) {
-                        Log.w(TAG, "Unable to parse flag %s", flag);
+                        logger.warn(TAG, null, () -> "Unable to parse flag " + flag);
                     }
                 }
             }
@@ -125,7 +130,8 @@ public class LocalMessage extends MimeMessage {
             final LocalFolder f = new LocalFolder(this.localStore,
                 cursor.getInt(LocalStore.MSG_INDEX_FOLDER_ID),
                 generalSettingsManager,
-                localMessageUidPrefixProvider);
+                localMessageUidPrefixProvider,
+                logger);
             f.open();
             this.mFolder = f;
         }
@@ -153,7 +159,7 @@ public class LocalMessage extends MimeMessage {
         if (header != null) {
             MessageHeaderParser.parse(new ByteArrayInputStream(header), this::addRawHeader);
         } else {
-            Log.d(TAG, "No headers available for this message!");
+            logger.debug(TAG, null, () -> "No headers available for this message!");
         }
 
         classification = MessageClassificationKt.messageClassOrUnknown(cursor.getString(LocalStore.MSG_INDEX_CLASSIFICATION));

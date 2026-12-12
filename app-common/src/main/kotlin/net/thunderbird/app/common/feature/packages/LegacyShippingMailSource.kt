@@ -7,6 +7,7 @@ import android.net.Uri
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import com.fsck.k9.activity.MessageSearchActivity
 import com.fsck.k9.controller.MessagingController
+import com.fsck.k9.mail.internet.MessageExtractor
 import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.message.extractors.Carrier
 import com.fsck.k9.message.extractors.findTrackingNumbersInText
@@ -28,6 +29,7 @@ import net.thunderbird.app.common.feature.mailscan.openStoredMessage
 import net.thunderbird.app.common.feature.mailscan.storedMailHeaders
 import net.thunderbird.app.common.feature.mailscan.toKey
 import net.thunderbird.app.common.feature.packages.ShippingMailCache.CachedMail
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.packages.ParcelCarrier
 import net.thunderbird.feature.packages.ParcelNumber
@@ -84,6 +86,8 @@ internal class LegacyShippingMailSource(
     private val messagingController: MessagingController,
     private val linkConfirmation: LinkConfirmation,
     private val cache: ShippingMailCache,
+    private val messageExtractor: MessageExtractor,
+    private val logger: Logger,
 ) : ShippingMailSource {
     /**
      * Reads mails side by side, as many at a time as there are processors: turning a mail's HTML into text takes a
@@ -106,9 +110,9 @@ internal class LegacyShippingMailSource(
 
     @Suppress("ReturnCount")
     private fun read(header: StoredMailHeader, key: String): ShippingMail? {
-        val message = loadStoredMessage(localStoreProvider, header.reference) ?: return null
+        val message = loadStoredMessage(localStoreProvider, header.reference, logger) ?: return null
         // The text is made once: from HTML that is the slow part, and both the numbers and the status read it.
-        val fullText = listOfNotNull(header.subject, messagePlainText(message)).joinToString("\n")
+        val fullText = listOfNotNull(header.subject, messagePlainText(message, messageExtractor)).joinToString("\n")
         val parcels = findTrackingNumbersInText(fullText).map { trackingNumber ->
             ParcelNumber(
                 carrier = trackingNumber.carrier.toParcelCarrier(),

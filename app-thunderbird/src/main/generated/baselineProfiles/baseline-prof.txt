@@ -9230,9 +9230,6 @@ Lnet/thunderbird/feature/widget/message/list/KoinModuleKt$$ExternalSyntheticLamb
 Lnet/thunderbird/feature/widget/message/list/KoinModuleKt$$ExternalSyntheticLambda1;
 Lnet/thunderbird/feature/widget/message/list/KoinModuleKt;
 Lnet/thunderbird/feature/widget/message/list/MessageListLoader;
-Lnet/thunderbird/legacy/logging/Log$$ExternalSyntheticLambda2;
-Lnet/thunderbird/legacy/logging/Log$$ExternalSyntheticLambda4;
-Lnet/thunderbird/legacy/logging/Log;
 Lokhttp3/Authenticator$Companion$AuthenticatorNone;
 Lokhttp3/Authenticator$Companion;
 Lokhttp3/Authenticator;
@@ -38802,14 +38799,6 @@ SPLnet/thunderbird/feature/widget/message/list/KoinModuleKt$$ExternalSyntheticLa
 SPLnet/thunderbird/feature/widget/message/list/KoinModuleKt;-><clinit>()V
 SPLnet/thunderbird/feature/widget/message/list/KoinModuleKt;->featureWidgetMessageListModule$lambda$0(Lorg/koin/core/module/Module;)Lkotlin/Unit;
 SPLnet/thunderbird/feature/widget/message/list/KoinModuleKt;->getFeatureWidgetMessageListModule()Lorg/koin/core/module/Module;
-SPLnet/thunderbird/legacy/logging/Log$$ExternalSyntheticLambda2;-><init>(Ljava/lang/String;[Ljava/lang/Object;)V
-SPLnet/thunderbird/legacy/logging/Log$$ExternalSyntheticLambda4;-><init>(Ljava/lang/String;[Ljava/lang/Object;)V
-SPLnet/thunderbird/legacy/logging/Log;-><clinit>()V
-SPLnet/thunderbird/legacy/logging/Log;-><init>()V
-SPLnet/thunderbird/legacy/logging/Log;->getLogger()Lnet/thunderbird/components/core/logging/Logger;
-SPLnet/thunderbird/legacy/logging/Log;->i(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
-SPLnet/thunderbird/legacy/logging/Log;->setLogger(Lnet/thunderbird/components/core/logging/Logger;)V
-SPLnet/thunderbird/legacy/logging/Log;->v(Ljava/lang/String;Ljava/lang/String;[Ljava/lang/Object;)V
 SPLokhttp3/Authenticator$Companion$AuthenticatorNone;-><init>()V
 SPLokhttp3/Authenticator$Companion;-><clinit>()V
 SPLokhttp3/Authenticator$Companion;-><init>()V

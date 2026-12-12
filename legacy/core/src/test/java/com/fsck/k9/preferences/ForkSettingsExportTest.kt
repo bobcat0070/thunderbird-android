@@ -37,6 +37,7 @@ class ForkSettingsExportTest : K9RobolectricTest() {
             notificationSettingsUpdater = mock(),
             filePrefixProvider = mock(),
             externalGlobalSettings = listOf(externalSettings),
+            logger = get(),
         )
     }
 
@@ -53,8 +54,10 @@ class ForkSettingsExportTest : K9RobolectricTest() {
                 generalSettingsManager = get(),
                 changePublisher = get(),
                 externalGlobalSettings = listOf(externalSettings),
+                logger = get(),
             ),
             unifiedInboxConfigurator = mock(),
+            logger = get(),
         )
     }
 

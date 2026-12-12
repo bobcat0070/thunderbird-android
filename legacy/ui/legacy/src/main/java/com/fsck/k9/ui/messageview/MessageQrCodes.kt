@@ -12,6 +12,7 @@ import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import java.io.InputStream
+import net.thunderbird.components.core.logging.Logger
 
 /**
  * The most pictures of one message that are read for a QR code. Mail that hides a link in a code sends one; a
@@ -43,8 +44,8 @@ internal object MessageQrCodes {
      * @return the first web link a QR code in [message] holds, or `null`.
      */
     @JvmStatic
-    fun findQrLink(message: Part): String? {
-        return imageParts(message).take(MAX_IMAGES).firstNotNullOfOrNull { part -> readQrCode(part) }
+    fun findQrLink(message: Part, logger: Logger): String? {
+        return imageParts(message).take(MAX_IMAGES).firstNotNullOfOrNull { part -> readQrCode(part, logger) }
             ?.trim()
             ?.takeIf { WEB_LINK.matches(it) }
     }
@@ -59,9 +60,9 @@ internal object MessageQrCodes {
     }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount")
-    private fun readQrCode(part: Part): String? {
+    private fun readQrCode(part: Part, logger: Logger): String? {
         return try {
-            val bytes = MimeUtility.decodeBody(part.body)?.use { it.readAtMost(MAX_IMAGE_BYTES) } ?: return null
+            val bytes = MimeUtility.decodeBody(part.body, logger)?.use { it.readAtMost(MAX_IMAGE_BYTES) } ?: return null
             val bitmap = decodeScaled(bytes) ?: return null
             try {
                 decodeQr(bitmap)

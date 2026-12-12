@@ -14,6 +14,7 @@ import android.provider.ContactsContract;
 import android.provider.ContactsContract.CommonDataKinds.Email;
 import com.fsck.k9.mail.Address;
 import com.fsck.k9.view.RecipientSelectView.Recipient;
+import net.thunderbird.components.core.logging.testing.TestLogger;
 import com.fsck.k9.view.RecipientSelectView.RecipientCryptoStatus;
 import net.thunderbird.core.android.testing.RobolectricTest;
 import org.junit.Before;
@@ -34,6 +35,8 @@ import static org.mockito.Mockito.when;
 
 @SuppressWarnings("WeakerAccess")
 public class RecipientLoaderTest extends RobolectricTest {
+    private final TestLogger logger = new TestLogger();
+
     static final String CRYPTO_PROVIDER = "cryptoProvider";
     /**
      * These tests are about what the device's contact provider returns, so the learned sources answer nothing.
@@ -110,7 +113,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryCryptoProvider() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
 
         setupQueryCryptoProvider("%" + QUERYSTRING + "%", CONTACT_ADDRESS_1, CONTACT_ADDRESS_2);
 
@@ -124,7 +127,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryCryptoStatus_unavailable() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
 
         setupCryptoProviderStatus(CONTACT_ADDRESS_1, "0", "0");
 
@@ -138,7 +141,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryCryptoStatus_autocrypt_untrusted() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
 
         setupCryptoProviderStatus(CONTACT_ADDRESS_1, "0", "1");
 
@@ -152,7 +155,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryCryptoStatus_autocrypt_trusted() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
 
         setupCryptoProviderStatus(CONTACT_ADDRESS_1, "0", "2");
 
@@ -166,7 +169,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryCryptoStatus_withHigherUidStatus() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, NO_SUGGESTIONS, CONTACT_ADDRESS_1);
 
         setupCryptoProviderStatus(CONTACT_ADDRESS_1, "2", "1");
 
@@ -244,7 +247,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryContactProvider() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
         setupContactProvider("%" + QUERYSTRING + "%", CONTACT_1);
 
         List<Recipient> recipients = recipientLoader.loadInBackground();
@@ -260,7 +263,7 @@ public class RecipientLoaderTest extends RobolectricTest {
         shadowApp.denyPermissions(Manifest.permission.READ_CONTACTS);
         shadowApp.denyPermissions(Manifest.permission.WRITE_CONTACTS);
 
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
         setupContactProvider("%" + QUERYSTRING + "%", CONTACT_1);
 
         List<Recipient> recipients = recipientLoader.loadInBackground();
@@ -270,7 +273,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryContactProvider_ignoresRecipientWithNoEmail() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, CRYPTO_PROVIDER, QUERYSTRING, NO_SUGGESTIONS);
         setupContactProvider("%" + QUERYSTRING + "%", CONTACT_NO_EMAIL);
 
         List<Recipient> recipients = recipientLoader.loadInBackground();
@@ -280,7 +283,7 @@ public class RecipientLoaderTest extends RobolectricTest {
 
     @Test
     public void queryContactProvider_sortByTimesContactedForNickname() throws Exception {
-        RecipientLoader recipientLoader = new RecipientLoader(context, null, QUERYSTRING, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = new RecipientLoader(context, logger, null, QUERYSTRING, NO_SUGGESTIONS);
         setupContactProvider("%" + QUERYSTRING + "%", CONTACT_1);
         setupNicknameContactProvider(NICKNAME_NOT_CONTACTED);
         setupContactProviderForId(NICKNAME_NOT_CONTACTED[0], CONTACT_WITH_NICKNAME_NOT_CONTACTED);
@@ -297,7 +300,7 @@ public class RecipientLoaderTest extends RobolectricTest {
         int maxTargets = 1;
         setupContactProvider(CONTACT_1, CONTACT_2);
 
-        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, maxTargets, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, logger, maxTargets, NO_SUGGESTIONS);
         List<Recipient> recipients = recipientLoader.loadInBackground();
 
         assertEquals(maxTargets, recipients.size());
@@ -310,7 +313,7 @@ public class RecipientLoaderTest extends RobolectricTest {
         int maxTargets = 5;
         setupContactProvider(CONTACT_1, CONTACT_2);
 
-        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, maxTargets, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, logger, maxTargets, NO_SUGGESTIONS);
         List<Recipient> recipients = recipientLoader.loadInBackground();
 
         assertEquals(2, recipients.size());
@@ -326,7 +329,7 @@ public class RecipientLoaderTest extends RobolectricTest {
         setupContactProvider();
 
 
-        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, maxTargets, NO_SUGGESTIONS);
+        RecipientLoader recipientLoader = RecipientLoader.getMostContactedRecipientLoader(context, logger, maxTargets, NO_SUGGESTIONS);
         List<Recipient> recipients = recipientLoader.loadInBackground();
 
         assertEquals(0, recipients.size());

@@ -181,17 +181,22 @@ private fun isReplyOrForward(subject: String): Boolean = REPLY_OR_FORWARD_PREFIX
  * Whether [message] tells the reader that a service lost their data, as [isBreachNotice] decides from its subject
  * and the start of its text. The body must be stored; without it only the subject is read.
  */
-fun findBreachNotice(message: Part, subject: String?, isNewsletter: Boolean): Boolean {
-    return isBreachNotice(subject, messageText(message, MAX_TEXT_LENGTH), isNewsletter)
+fun findBreachNotice(
+    message: Part,
+    subject: String?,
+    isNewsletter: Boolean,
+    messageExtractor: MessageExtractor,
+): Boolean {
+    return isBreachNotice(subject, messageText(message, MAX_TEXT_LENGTH, messageExtractor), isNewsletter)
 }
 
 /**
  * The start of a message's text: its plain-text part, or else the words of its HTML part.
  */
-internal fun messageText(message: Part, maxLength: Int): String? {
-    val plainText = MimeUtility.findFirstPartByMimeType(message, "text/plain")?.let(MessageExtractor::getTextFromPart)
+internal fun messageText(message: Part, maxLength: Int, messageExtractor: MessageExtractor): String? {
+    val plainText = MimeUtility.findFirstPartByMimeType(message, "text/plain")?.let(messageExtractor::getTextFromPart)
     val text = plainText
-        ?: MimeUtility.findFirstPartByMimeType(message, "text/html")?.let(MessageExtractor::getTextFromPart)
+        ?: MimeUtility.findFirstPartByMimeType(message, "text/html")?.let(messageExtractor::getTextFromPart)
             ?.let { Jsoup.parse(it).text() }
     return text?.take(maxLength)
 }

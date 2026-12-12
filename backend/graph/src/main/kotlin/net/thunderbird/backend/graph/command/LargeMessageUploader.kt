@@ -17,6 +17,7 @@ import kotlinx.serialization.json.put
 import net.thunderbird.backend.graph.api.GraphApiClient
 import net.thunderbird.backend.graph.api.GraphMessage
 import net.thunderbird.backend.graph.api.pathSegment
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.common.exception.MessagingException
 import okio.ByteString.Companion.toByteString
 
@@ -45,6 +46,7 @@ private const val DEFAULT_ATTACHMENT_NAME = "attachment"
  */
 internal class LargeMessageUploader(
     private val client: GraphApiClient,
+    private val logger: Logger,
     private val maxInlineMimeBytes: Int,
 ) {
     /**
@@ -53,7 +55,7 @@ internal class LargeMessageUploader(
      * @return the id Graph gave the complete message.
      */
     fun create(message: Message, folderServerId: String?): String {
-        val copy = MimeMessage.parseMimeMessage(message.toMimeBytes().inputStream(), true)
+        val copy = MimeMessage.parseMimeMessage(message.toMimeBytes().inputStream(), true, logger)
         val detached = detachUntilFits(copy)
         val reducedMime = copy.toMimeBytes()
         if (reducedMime.size > maxInlineMimeBytes) {
@@ -96,7 +98,7 @@ internal class LargeMessageUploader(
      */
     private fun detachUntilFits(message: MimeMessage): List<DetachedAttachment> {
         val candidates = message.attachmentParts()
-            .map { part -> part to part.decodedBytes() }
+            .map { part -> part to part.decodedBytes(logger) }
             .sortedByDescending { (_, bytes) -> bytes.size }
 
         val detached = mutableListOf<DetachedAttachment>()
@@ -206,7 +208,7 @@ private fun Part.fileName(): String? {
     return (fromDisposition ?: fromContentType)?.takeIf { it.isNotBlank() }
 }
 
-private fun Part.decodedBytes(): ByteArray = MimeUtility.decodeBody(body).use { it.readBytes() }
+private fun Part.decodedBytes(logger: Logger): ByteArray = MimeUtility.decodeBody(body, logger).use { it.readBytes() }
 
 /**
  * Replaces the multipart holding [target] with one holding everything else. A multipart offers no way to remove a

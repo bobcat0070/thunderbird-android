@@ -14,7 +14,7 @@ import com.fsck.k9.activity.misc.Attachment;
 import com.fsck.k9.message.Attachment.LoadingState;
 import de.cketti.safecontentresolver.SafeContentResolver;
 import org.apache.commons.io.IOUtils;
-import net.thunderbird.legacy.logging.Log;
+import net.thunderbird.components.core.logging.Logger;
 
 /**
  * Loader to fetch the content of an attachment.
@@ -25,11 +25,13 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
     private static final String TAG = "AttachmentContentLoader";
 
     private final Attachment sourceAttachment;
+    private final Logger logger;
     private Attachment cachedResultAttachment;
 
 
-    public AttachmentContentLoader(Context context, Attachment attachment) {
+    public AttachmentContentLoader(Context context, Attachment attachment, Logger logger) {
         super(context);
+        this.logger = logger;
         if (attachment.getState() != LoadingState.METADATA) {
             throw new IllegalArgumentException("Attachment provided to content loader must be in METADATA state");
         }
@@ -55,7 +57,7 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
         try {
             File file = ComposeAttachmentFiles.create(context);
 
-            Log.v(TAG, "Saving attachment to %s", file.getAbsolutePath());
+            logger.verbose(TAG, null, () -> "Saving attachment to " + file.getAbsolutePath());
 
             InputStream in;
 
@@ -67,7 +69,7 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
                 in = safeContentResolver.openInputStream(sourceAttachment.uri);
             }
             if (in == null) {
-                Log.w(TAG, "Error opening attachment for reading: %s", sourceAttachment.uri);
+                logger.warn(TAG, null, () -> "Error opening attachment for reading: " + sourceAttachment.uri);
                 file.delete();
 
                 cachedResultAttachment = sourceAttachment.deriveWithLoadCancelled();
@@ -93,7 +95,7 @@ public class AttachmentContentLoader extends AsyncTaskLoader<Attachment> {
             cachedResultAttachment = sourceAttachment.deriveWithLoadComplete(file.getAbsolutePath());
             return cachedResultAttachment;
         } catch (Exception e) {
-            Log.e(TAG, e, "Error saving attachment!");
+            logger.error(TAG, e, () -> "Error saving attachment!");
         }
 
         cachedResultAttachment = sourceAttachment.deriveWithLoadCancelled();

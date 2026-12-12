@@ -1,5 +1,6 @@
 package com.fsck.k9.view;
 
+import static org.koin.java.KoinJavaComponent.get;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -50,7 +51,7 @@ import com.fsck.k9.view.RecipientSelectView.Recipient;
 import com.google.android.material.textview.MaterialTextView;
 import com.tokenautocomplete.TokenCompleteTextView;
 import de.hdodenhof.circleimageview.CircleImageView;
-import net.thunderbird.legacy.logging.Log;
+import net.thunderbird.components.core.logging.Logger;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager;
 
@@ -61,6 +62,7 @@ public class RecipientSelectView extends TokenCompleteTextView<Recipient> implem
     AlternateRecipientListener {
 
     private static final String TAG = "RecipientSelectView";
+    private final Logger logger = get(Logger.class);
 
     private static final int MINIMUM_LENGTH_FOR_FILTERING = 2;
 
@@ -421,15 +423,15 @@ public class RecipientSelectView extends TokenCompleteTextView<Recipient> implem
             case LOADER_ID_FILTERING: {
                 String query = args != null && args.containsKey(ARG_QUERY) ? args.getString(ARG_QUERY) : "";
                 adapter.setHighlight(query);
-                return new RecipientLoader(getContext(), cryptoProvider, query, recipientSuggestions);
+                return new RecipientLoader(getContext(), logger, cryptoProvider, query, recipientSuggestions);
             }
             case LOADER_ID_ALTERNATES: {
                 Uri contactLookupUri = alternatesPopupRecipient.getContactLookupUri();
                 if (contactLookupUri != null) {
-                    return new RecipientLoader(getContext(), cryptoProvider, contactLookupUri, true,
+                    return new RecipientLoader(getContext(), logger, cryptoProvider, contactLookupUri, true,
                         recipientSuggestions);
                 } else {
-                    return new RecipientLoader(getContext(), cryptoProvider, recipientSuggestions,
+                    return new RecipientLoader(getContext(), logger, cryptoProvider, recipientSuggestions,
                         alternatesPopupRecipient.address);
                 }
             }
@@ -503,7 +505,7 @@ public class RecipientSelectView extends TokenCompleteTextView<Recipient> implem
         List<Recipient> currentRecipients = getObjects();
         int indexOfRecipient = currentRecipients.indexOf(recipientToReplace);
         if (indexOfRecipient == -1) {
-            Log.e(TAG, "Tried to refresh invalid view token!");
+            logger.error(TAG, null, () -> "Tried to refresh invalid view token!");
             return;
         }
         Recipient currentRecipient = currentRecipients.get(indexOfRecipient);
@@ -514,7 +516,7 @@ public class RecipientSelectView extends TokenCompleteTextView<Recipient> implem
 
         View recipientTokenView = getTokenViewForRecipient(currentRecipient);
         if (recipientTokenView == null) {
-            Log.e(TAG, "Tried to refresh invalid view token!");
+            logger.error(TAG, null, () -> "Tried to refresh invalid view token!");
             return;
         }
 

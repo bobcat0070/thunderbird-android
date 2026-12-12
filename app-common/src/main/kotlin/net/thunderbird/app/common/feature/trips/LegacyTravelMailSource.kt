@@ -17,6 +17,7 @@ import net.thunderbird.app.common.feature.mailscan.messageReferenceOf
 import net.thunderbird.app.common.feature.mailscan.openStoredMessage
 import net.thunderbird.app.common.feature.mailscan.storedMailHeaders
 import net.thunderbird.app.common.feature.mailscan.toKey
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.trips.TravelMailContent
 import net.thunderbird.feature.trips.TravelMailHeader
@@ -61,12 +62,15 @@ private const val MAX_HTML_SIZE = 512L * 1024
 /**
  * Reads booking mail from the stores of every account for the Trips screen.
  */
+@Suppress("LongParameterList")
 internal class LegacyTravelMailSource(
     private val context: Context,
     private val accountManager: LegacyAccountManager,
     private val messageStoreManager: MessageStoreManager,
     private val localStoreProvider: LocalStoreProvider,
     private val messagingController: MessagingController,
+    private val messageExtractor: MessageExtractor,
+    private val logger: Logger,
 ) : TravelMailSource {
 
     override suspend fun candidates(
@@ -121,13 +125,13 @@ internal class LegacyTravelMailSource(
 
     override suspend fun content(key: String): TravelMailContent? = withContext(Dispatchers.IO) {
         val reference = messageReferenceOf(key) ?: return@withContext null
-        val message = loadStoredMessage(localStoreProvider, reference) ?: return@withContext null
+        val message = loadStoredMessage(localStoreProvider, reference, logger) ?: return@withContext null
 
         TravelMailContent(
             html = MimeUtility.findFirstPartByMimeType(message, "text/html")
-                ?.let { MessageExtractor.getTextFromPart(it, MAX_HTML_SIZE) },
+                ?.let { messageExtractor.getTextFromPart(it, MAX_HTML_SIZE) },
             text = MimeUtility.findFirstPartByMimeType(message, "text/plain")
-                ?.let(MessageExtractor::getTextFromPart),
+                ?.let(messageExtractor::getTextFromPart),
         )
     }
 

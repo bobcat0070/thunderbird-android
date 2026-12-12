@@ -3,11 +3,11 @@ package com.fsck.k9.mailstore
 import app.k9mail.legacy.mailstore.MessageStore
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.mailstore.StoredClassificationEvidence
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.mail.message.classification.api.CLASSIFIER_VERSION
 import net.thunderbird.feature.mail.message.classification.api.MessageClassification
 import net.thunderbird.feature.mail.message.classification.api.MessageClassifier
-import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "MessageReclassifier"
 
@@ -36,6 +36,7 @@ private const val EVERY_VERSION = Int.MAX_VALUE
  * So the store keeps the classification-relevant headers, and this re-derives the verdict from them. It runs
  * only when the rules have actually changed - see [ReclassificationTracker] - so the usual cost is nothing.
  */
+@Suppress("LongParameterList")
 class MessageReclassifier(
     private val accountManager: LegacyAccountManager,
     private val messageStoreManager: MessageStoreManager,
@@ -43,6 +44,7 @@ class MessageReclassifier(
     private val knownContacts: KnownContacts,
     private val knownCorrespondents: KnownCorrespondents,
     private val tracker: ReclassificationTracker,
+    private val logger: Logger,
 ) {
 
     /**
@@ -58,13 +60,13 @@ class MessageReclassifier(
                 // Recorded as done regardless below: an account whose database cannot be read now will not
                 // become readable on the next launch either, and retrying the whole pass every time the app
                 // starts would be a permanent cost for a permanent failure.
-                Log.e(TAG, error, "Could not re-classify stored messages for account %s", account.id)
+                logger.error(TAG, error) { "Could not re-classify stored messages for account ${account.id}" }
                 0
             }
         }
 
         tracker.recordPass(CLASSIFIER_VERSION)
-        Log.i(TAG, "Re-classified %d stored messages against classifier version %d", updated, CLASSIFIER_VERSION)
+        logger.info(TAG) { "Re-classified $updated stored messages against classifier version $CLASSIFIER_VERSION" }
 
         return updated
     }
@@ -82,13 +84,13 @@ class MessageReclassifier(
     fun reclassifyEverything(): Int {
         val updated = accountManager.findAll().sumOf { account ->
             runCatching { reclassifyAll(messageStoreManager.getMessageStore(account.id)) }.getOrElse { error ->
-                Log.e(TAG, error, "Could not re-classify stored messages for account %s", account.id)
+                logger.error(TAG, error) { "Could not re-classify stored messages for account ${account.id}" }
                 0
             }
         }
 
         tracker.recordPass(CLASSIFIER_VERSION)
-        Log.i(TAG, "Re-classified %d stored messages on request", updated)
+        logger.info(TAG) { "Re-classified $updated stored messages on request" }
 
         return updated
     }

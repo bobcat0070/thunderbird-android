@@ -28,6 +28,7 @@ internal val messageListUiDiModule = module {
             contactLetterBitmapCreator = get(),
             impersonationChecker = get(),
             mailActionHold = get(),
+            logger = get(),
             domainBlocklist = get(),
             plusAddressLeakChecker = get(),
         )

@@ -21,6 +21,8 @@ internal val appCommonFeaturePackagesDiModule = module {
             messagingController = get(),
             linkConfirmation = get(),
             cache = get(),
+            messageExtractor = get(),
+            logger = get(),
         )
     }
 

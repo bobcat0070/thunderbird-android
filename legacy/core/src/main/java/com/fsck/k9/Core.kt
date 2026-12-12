@@ -11,8 +11,8 @@ import kotlin.getValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
-import net.thunderbird.legacy.logging.Log
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.koin.core.qualifier.named
@@ -27,6 +27,7 @@ object Core : KoinComponent {
 
     private val accountManager: LegacyAccountManager by inject()
     private val notificationController: NotificationController by inject()
+    private val logger: Logger by inject()
 
     /**
      * This should be called from [Application.attachBaseContext()][android.app.Application.attachBaseContext] before
@@ -102,7 +103,7 @@ object Core : KoinComponent {
                 val accountIds = accountManager.findAll().map { it.id }
                 notificationController.restoreNewMailNotifications(accountIds)
             } catch (e: Exception) {
-                Log.e(TAG, e, "Failed to restore new mail notifications")
+                logger.error(TAG, e) { "Failed to restore new mail notifications" }
             }
         }
     }
