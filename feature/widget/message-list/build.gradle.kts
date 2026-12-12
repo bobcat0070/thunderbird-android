@@ -7,10 +7,17 @@ dependencies {
     implementation(projects.legacy.ui.legacy)
 
     testImplementation(libs.assertk)
+    testImplementation(libs.robolectric)
 }
 
 android {
     namespace = "app.k9mail.feature.widget.message.list"
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
 }
 
 codeCoverage {

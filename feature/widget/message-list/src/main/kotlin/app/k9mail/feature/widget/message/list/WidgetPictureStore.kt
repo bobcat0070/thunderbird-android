@@ -17,7 +17,8 @@ import java.io.File
  * On Android 17 the bitmaps of a list's rows travel in one shared list, and each row names its picture by its
  * position there. After a refresh that put a new message at the top, every row showed the picture of the row below
  * it, and a single refresh doubled the widget's picture memory - which has a limit past which refreshes are dropped.
- * A link to a file is plain text in the update, so neither happens.
+ * A link to a file takes next to no memory. Later updates of Android 17 put links into that list as well, so they no
+ * longer keep the pictures on the right rows by themselves: [MessageListWidgetUpdater] sees to that.
  *
  * The files are read through [WidgetPictureFileProvider], which is not exported: only the home screen is granted
  * each picture.

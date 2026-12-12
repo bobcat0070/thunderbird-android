@@ -4,6 +4,21 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val featureWidgetMessageListDiModule = module {
+    factory<MessageListWidgetContent> {
+        DefaultMessageListWidgetContent(
+            context = get(),
+            coreResourceProvider = get(),
+        )
+    }
+    single {
+        MessageListWidgetUpdater(
+            context = get(),
+            config = get(),
+            content = get(),
+            coroutineScope = get(named("AppCoroutineScope")),
+            logger = get(),
+        )
+    }
     single {
         MessageListWidgetManager(
             context = get(),
@@ -12,6 +27,7 @@ val featureWidgetMessageListDiModule = module {
             widgetSettingsPreferenceManager = get(),
             coroutineScope = get(named("AppCoroutineScope")),
             logger = get(),
+            updater = get(),
         )
     }
     factory {

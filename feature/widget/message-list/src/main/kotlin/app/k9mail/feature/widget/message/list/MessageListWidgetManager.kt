@@ -1,7 +1,6 @@
 package app.k9mail.feature.widget.message.list
 
 import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import app.k9mail.legacy.mailstore.MessageListChangedListener
@@ -16,26 +15,22 @@ import net.thunderbird.core.preference.widget.WidgetSettingsPreferenceManager
 
 private const val TAG = "MessageListWidgetManager"
 
-class MessageListWidgetManager(
+class MessageListWidgetManager internal constructor(
     private val context: Context,
     private val messageListRepository: MessageListRepository,
     private val config: MessageListWidgetConfig,
     private val widgetSettingsPreferenceManager: WidgetSettingsPreferenceManager,
     private val coroutineScope: CoroutineScope,
     private val logger: Logger,
+    private val updater: MessageListWidgetUpdater,
 ) {
-    private var appWidgetManager: AppWidgetManager? = null
-
     private var listenerAdded = false
     private val listener = MessageListChangedListener {
         onMessageListChanged()
     }
 
     fun init() {
-        appWidgetManager = AppWidgetManager.getInstance(context)
-        if (appWidgetManager == null) {
-            logger.verbose(tag = TAG) { "Message list widget is not supported on this device." }
-        }
+        updater.start()
 
         if (isAtLeastOneMessageListWidgetAdded()) {
             resetMessageListWidget()
@@ -63,7 +58,7 @@ class MessageListWidgetManager(
     @Suppress("TooGenericExceptionCaught")
     private fun onMessageListChanged() {
         try {
-            triggerMessageListWidgetUpdate()
+            updater.updateRows()
         } catch (e: RuntimeException) {
             if (BuildConfig.DEBUG) {
                 throw e
@@ -108,18 +103,11 @@ class MessageListWidgetManager(
     }
 
     private fun isAtLeastOneMessageListWidgetAdded(): Boolean {
-        return getAppWidgetIds().isNotEmpty()
-    }
-
-    private fun triggerMessageListWidgetUpdate() {
-        val appWidgetIds = getAppWidgetIds()
-        if (appWidgetIds.isNotEmpty()) {
-            appWidgetManager?.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.listView)
-        }
+        return updater.getAppWidgetIds().isNotEmpty()
     }
 
     private fun resetMessageListWidget() {
-        val appWidgetIds = getAppWidgetIds()
+        val appWidgetIds = updater.getAppWidgetIds()
         if (appWidgetIds.isNotEmpty()) {
             val intent = Intent(context, config.providerClass).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
@@ -128,10 +116,5 @@ class MessageListWidgetManager(
 
             context.sendBroadcast(intent)
         }
-    }
-
-    private fun getAppWidgetIds(): IntArray {
-        val componentName = ComponentName(context, config.providerClass)
-        return appWidgetManager?.getAppWidgetIds(componentName) ?: intArrayOf()
     }
 }

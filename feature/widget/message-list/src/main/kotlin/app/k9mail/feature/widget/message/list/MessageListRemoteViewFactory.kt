@@ -144,7 +144,7 @@ internal class MessageListRemoteViewFactory(private val context: Context) : Remo
      * Shows the same picture the message list shows for the sender: contact photo, brand logo, Gravatar, website
      * icon or letter tile, each behind the same setting and, for a brand logo, the same DMARC check.
      *
-     * Loaded synchronously: this runs on a binder thread, where a row is expected to be built completely before it
+     * Loaded synchronously: this runs on a background thread, where a row is expected to be built completely before it
      * is returned. So only pictures already cached are used - the message list fills that cache as it is scrolled
      * - rather than a row waiting seconds on a lookup; a sender with nothing cached gets a letter tile.
      */
