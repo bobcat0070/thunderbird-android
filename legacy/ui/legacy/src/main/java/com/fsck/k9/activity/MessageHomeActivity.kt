@@ -453,6 +453,7 @@ open class MessageHomeActivity :
                     .inboxSettings
                     .isThreadedViewEnabled &&
                     !noThreading,
+                activeMessage = resolveActiveMessage(messageReference, threadRoot, isDraft = { it.isDraft() }),
             )
             LegacyMessageListFragment.applySavedSearch(messageListFragment, searchFilters, savedSearchId)
             fragmentTransaction.add(R.id.message_list_container, messageListFragment as Fragment)
@@ -1216,11 +1217,7 @@ open class MessageHomeActivity :
     }
 
     override fun openMessage(messageReference: MessageReference) {
-        val account = accountManager.findById(messageReference.accountId) ?: error("Account not found")
-        val folderId = messageReference.folderId
-
-        val draftsFolderId = account.draftsFolderId
-        if (draftsFolderId != null && folderId == draftsFolderId) {
+        if (messageReference.isDraft()) {
             displayMode = DisplayMode.MESSAGE_LIST
             MessageActions.actionEditDraft(this, messageReference)
         } else {
@@ -1246,6 +1243,11 @@ open class MessageHomeActivity :
         }
 
         collapseSearchView()
+    }
+
+    private fun MessageReference.isDraft(): Boolean {
+        val account = accountManager.findById(accountId) ?: error("Account not found")
+        return folderId == account.draftsFolderId
     }
 
     override fun onForward(messageReference: MessageReference, decryptionResultForReply: Parcelable?) {
@@ -1671,6 +1673,19 @@ open class MessageHomeActivity :
             !isRestoring && hasMessageReference -> DisplayMode.MESSAGE_VIEW
             else -> DisplayMode.MESSAGE_LIST
         }
+
+        /**
+         * The message the list has to know as being read from its first load.
+         *
+         * That is the one the message view opens with it. A conversation opens as a list of its own, and a draft on
+         * the compose screen.
+         */
+        @VisibleForTesting
+        internal fun resolveActiveMessage(
+            messageReference: MessageReference?,
+            threadRoot: Long?,
+            isDraft: (MessageReference) -> Boolean,
+        ): MessageReference? = messageReference?.takeIf { threadRoot == null && !isDraft(it) }
 
         private const val EXTRA_SEARCH = "search_bytes"
         private const val EXTRA_NO_THREADING = "no_threading"

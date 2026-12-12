@@ -94,6 +94,7 @@ import com.fsck.k9.ui.BuildConfig
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.choosefolder.ChooseFolderActivity
 import com.fsck.k9.ui.choosefolder.ChooseFolderResultContract
+import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_ACTIVE_MESSAGE
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_IS_THREAD_DISPLAY
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_SEARCH
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_THREADED_LIST
@@ -383,7 +384,10 @@ class MessageListFragment :
     }
 
     private fun restoreInstanceState(savedInstanceState: Bundle?) {
-        if (savedInstanceState == null) return
+        if (savedInstanceState == null) {
+            activeMessage = MessageReference.parse(requireArguments().getString(ARG_ACTIVE_MESSAGE))
+            return
+        }
 
         activeMessages = savedInstanceState.getStringArray(STATE_ACTIVE_MESSAGES)
             ?.map { MessageReference.parse(it)!! }

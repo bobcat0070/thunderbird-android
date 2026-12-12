@@ -443,7 +443,10 @@ class LegacyMessageListFragment :
     }
 
     private fun restoreInstanceState(savedInstanceState: Bundle?) {
-        if (savedInstanceState == null) return
+        if (savedInstanceState == null) {
+            activeMessage = MessageReference.parse(requireArguments().getString(ARG_ACTIVE_MESSAGE))
+            return
+        }
 
         activeMessages = savedInstanceState.getStringArray(STATE_ACTIVE_MESSAGES)
             ?.map { MessageReference.parse(it)!! }
@@ -3417,6 +3420,7 @@ class LegacyMessageListFragment :
         protected const val ARG_SEARCH = "searchObject"
         protected const val ARG_THREADED_LIST = "showingThreadedList"
         protected const val ARG_IS_THREAD_DISPLAY = "isThreadedDisplay"
+        protected const val ARG_ACTIVE_MESSAGE = "activeMessage"
 
         protected const val STATE_SELECTED_MESSAGES = "selectedMessages"
         protected const val STATE_ACTIVE_MESSAGES = "activeMessages"

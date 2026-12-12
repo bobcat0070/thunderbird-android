@@ -1,6 +1,8 @@
 package com.fsck.k9.ui.messagelist
 
 import android.os.Bundle
+import app.k9mail.legacy.message.controller.MessageReference
+import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_ACTIVE_MESSAGE
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_IS_THREAD_DISPLAY
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_SEARCH
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.Companion.ARG_THREADED_LIST
@@ -12,6 +14,7 @@ internal class MessageListFragmentFactory : MessageListFragmentBridgeContract.Fa
         search: LocalMessageSearch,
         isThreadDisplay: Boolean,
         threadedList: Boolean,
+        activeMessage: MessageReference?,
     ): MessageListFragment {
         val searchBytes = LocalMessageSearchSerializer.serialize(search)
 
@@ -20,6 +23,7 @@ internal class MessageListFragmentFactory : MessageListFragmentBridgeContract.Fa
                 putByteArray(ARG_SEARCH, searchBytes)
                 putBoolean(ARG_IS_THREAD_DISPLAY, isThreadDisplay)
                 putBoolean(ARG_THREADED_LIST, threadedList)
+                putString(ARG_ACTIVE_MESSAGE, activeMessage?.toIdentityString())
             }
         }
     }

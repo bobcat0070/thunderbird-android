@@ -1,8 +1,11 @@
 package com.fsck.k9.activity
 
+import app.k9mail.legacy.message.controller.MessageReference
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNull
 import com.fsck.k9.activity.MessageHomeActivity.DisplayMode
+import net.thunderbird.feature.account.AccountIdFactory
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -121,5 +124,48 @@ class MessageHomeActivityTest {
 
         // Assert
         assertThat(testSubject).isEqualTo(DisplayMode.MESSAGE_VIEW)
+    }
+
+    @Test
+    fun `message opened at launch is the one being read in the list`() {
+        // Act
+        val testSubject = MessageHomeActivity.resolveActiveMessage(
+            messageReference = MESSAGE_REFERENCE,
+            threadRoot = null,
+            isDraft = { false },
+        )
+
+        // Assert
+        assertThat(testSubject).isEqualTo(MESSAGE_REFERENCE)
+    }
+
+    @Test
+    fun `draft opened at launch is not being read in the list`() {
+        // Act
+        val testSubject = MessageHomeActivity.resolveActiveMessage(
+            messageReference = MESSAGE_REFERENCE,
+            threadRoot = null,
+            isDraft = { true },
+        )
+
+        // Assert
+        assertThat(testSubject).isNull()
+    }
+
+    @Test
+    fun `message of a conversation opened at launch is not being read in the list`() {
+        // Act
+        val testSubject = MessageHomeActivity.resolveActiveMessage(
+            messageReference = MESSAGE_REFERENCE,
+            threadRoot = 1L,
+            isDraft = { false },
+        )
+
+        // Assert
+        assertThat(testSubject).isNull()
+    }
+
+    private companion object {
+        val MESSAGE_REFERENCE = MessageReference(AccountIdFactory.create(), folderId = 1L, uid = "uid")
     }
 }
