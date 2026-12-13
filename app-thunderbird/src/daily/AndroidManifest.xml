@@ -25,5 +25,18 @@
                 />
         </receiver>
 
+        <!-- Compose's preview screen comes with the preview tooling, which a few modules ship outside debug builds. It -->
+        <!-- is exported and runs any composable named in the intent that starts it, so no other build may carry it. -->
+        <activity
+            android:name="androidx.compose.ui.tooling.PreviewActivity"
+            tools:ignore="MissingClass"
+            tools:node="remove"
+            />
+        <activity
+            android:name="org.jetbrains.androidx.compose.ui.tooling.PreviewActivity"
+            tools:ignore="MissingClass"
+            tools:node="remove"
+            />
+
     </application>
 </manifest>
