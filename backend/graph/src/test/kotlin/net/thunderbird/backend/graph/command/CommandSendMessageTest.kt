@@ -185,6 +185,79 @@ class CommandSendMessageTest {
     }
 
     @Test
+    fun `an attachment larger than one upload piece should be sent in pieces that add up to it`() {
+        val pieceSize = 320 * 1024 * 10
+        val attachment = ByteArray(pieceSize + 12_345) { (it % 241).toByte() }
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setBody("""{"uploadUrl":"${server.url("/upload/session-1")}"}"""))
+        server.enqueue(MockResponse().setResponseCode(200))
+        server.enqueue(MockResponse().setResponseCode(201))
+        server.enqueue(MockResponse().setResponseCode(202))
+
+        smallLimitSender().sendMessage(messageWithAttachment(attachment))
+
+        server.takeRequest()
+        val session = server.takeRequest().body.readUtf8()
+        assertThat(session).contains("\"size\":${attachment.size}")
+        val first = server.takeRequest()
+        assertThat(first.getHeader("Content-Range")).isEqualTo("bytes 0-${pieceSize - 1}/${attachment.size}")
+        val second = server.takeRequest()
+        assertThat(second.getHeader("Content-Range"))
+            .isEqualTo("bytes $pieceSize-${attachment.size - 1}/${attachment.size}")
+        val uploaded = first.body.readByteArray() + second.body.readByteArray()
+        assertThat(uploaded.contentEquals(attachment)).isEqualTo(true)
+        assertThat(server.takeRequest().path).isEqualTo("/v1.0/me/messages/draft-1/send")
+    }
+
+    @Test
+    fun `sending through an upload session should leave no temporary files behind`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setBody("""{"uploadUrl":"${server.url("/upload/session-1")}"}"""))
+        server.enqueue(MockResponse().setResponseCode(201))
+        server.enqueue(MockResponse().setResponseCode(202))
+
+        smallLimitSender().sendMessage(messageWithAttachment(ByteArray(MAX_DIRECT_ATTACHMENT_BYTES + 1000)))
+
+        assertThat(tempDirectory.listFiles().orEmpty().toList()).isEmpty()
+    }
+
+    @Test
+    fun `a failed large upload should leave no temporary files behind`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(400))
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        assertFailure {
+            smallLimitSender().uploadMessage("drafts", messageWithAttachment(ByteArray(6000)))
+        }.isInstanceOf<MessagingException>()
+
+        assertThat(tempDirectory.listFiles().orEmpty().toList()).isEmpty()
+    }
+
+    @Test
+    fun `a quoted-printable attachment should be added decoded`() {
+        server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
+        server.enqueue(MockResponse().setResponseCode(201).setBody("{}"))
+        server.enqueue(MockResponse().setResponseCode(202))
+        val text = "caf=C3=A9-".repeat(800)
+        val message = messageWithParts(
+            listOf(
+                "Content-Type: text/plain; charset=utf-8; name=\"notes.txt\"",
+                "Content-Disposition: attachment; filename=\"notes.txt\"",
+                "Content-Transfer-Encoding: quoted-printable",
+                "",
+                text.chunked(70).joinToString("=$CRLF"),
+            ),
+        )
+
+        smallLimitSender().sendMessage(message)
+
+        server.takeRequest(5, TimeUnit.SECONDS)
+        val request = server.takeRequest(5, TimeUnit.SECONDS)?.body?.readUtf8().orEmpty()
+        assertThat(request).contains("café-".repeat(800).encodeToByteArray().toByteString().base64())
+    }
+
+    @Test
     fun `a draft whose attachment could not be added should be deleted`() {
         server.enqueue(MockResponse().setBody("""{"id":"draft-1"}"""))
         server.enqueue(MockResponse().setResponseCode(400))

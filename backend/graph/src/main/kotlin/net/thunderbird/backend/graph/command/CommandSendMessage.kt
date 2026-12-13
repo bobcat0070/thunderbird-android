@@ -1,7 +1,8 @@
 package net.thunderbird.backend.graph.command
 
 import com.fsck.k9.mail.Message
-import java.io.ByteArrayOutputStream
+import com.fsck.k9.mail.internet.BinaryTempFileBody
+import java.io.File
 import net.thunderbird.backend.graph.api.GraphApiClient
 import net.thunderbird.backend.graph.api.GraphMessage
 import net.thunderbird.backend.graph.api.pathSegment
@@ -34,12 +35,12 @@ internal class CommandSendMessage(
      * Sends a message. Graph files a copy in Sent Items on the server.
      */
     fun sendMessage(message: Message) {
-        val mimeBytes = message.toMimeBytes()
-
-        if (mimeBytes.size <= maxInlineMimeBytes) {
-            client.postMime(client.url("me/sendMail"), mimeBytes.toByteString().base64())
-        } else {
-            largeMessageUploader.send(largeMessageUploader.create(mimeBytes, folderServerId = null))
+        withMimeFile(message) { mimeFile ->
+            if (mimeFile.length() <= maxInlineMimeBytes) {
+                client.postMime(client.url("me/sendMail"), mimeFile.readBytes().toByteString().base64())
+            } else {
+                largeMessageUploader.send(largeMessageUploader.create(mimeFile, folderServerId = null))
+            }
         }
     }
 
@@ -48,20 +49,31 @@ internal class CommandSendMessage(
      *
      * @return the server id Graph assigned to the created message.
      */
-    fun uploadMessage(folderServerId: String, message: Message): String? {
-        val mimeBytes = message.toMimeBytes()
-        if (mimeBytes.size > maxInlineMimeBytes) {
-            return largeMessageUploader.create(mimeBytes, folderServerId)
+    fun uploadMessage(folderServerId: String, message: Message): String? = withMimeFile(message) { mimeFile ->
+        if (mimeFile.length() > maxInlineMimeBytes) {
+            return@withMimeFile largeMessageUploader.create(mimeFile, folderServerId)
         }
 
         val url = client.url("me/mailFolders/${pathSegment(folderServerId)}/messages")
-        val response = client.postMime(url, mimeBytes.toByteString().base64())
+        val response = client.postMime(url, mimeFile.readBytes().toByteString().base64())
 
-        return client.json.decodeFromString<GraphMessage>(response).id
+        client.json.decodeFromString<GraphMessage>(response).id
     }
 
     /**
+     * Writes [message] out once, to a file rather than to memory: only a message small enough to go in one request
+     * is then read into memory, and a larger one is taken apart from the file. The message is written only once
+     * because the bodies of some messages can be read only once.
+     *
      * Encoding to base64 goes through okio rather than `java.util.Base64`, which is only available from API 26.
      */
-    private fun Message.toMimeBytes(): ByteArray = ByteArrayOutputStream().also { writeTo(it) }.toByteArray()
+    private fun <T> withMimeFile(message: Message, block: (File) -> T): T {
+        val mimeFile = File.createTempFile("graph-send", ".eml", BinaryTempFileBody.getTempDirectory())
+        try {
+            mimeFile.outputStream().buffered().use { output -> message.writeTo(output) }
+            return block(mimeFile)
+        } finally {
+            mimeFile.delete()
+        }
+    }
 }

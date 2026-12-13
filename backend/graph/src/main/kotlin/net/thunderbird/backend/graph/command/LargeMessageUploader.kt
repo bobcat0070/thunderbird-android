@@ -5,13 +5,20 @@ import com.fsck.k9.mail.BodyPart
 import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Multipart
 import com.fsck.k9.mail.Part
+import com.fsck.k9.mail.filter.CountingOutputStream
+import com.fsck.k9.mail.internet.BinaryTempFileBody
 import com.fsck.k9.mail.internet.MimeMessage
 import com.fsck.k9.mail.internet.MimeMultipart
 import com.fsck.k9.mail.internet.MimeParameterDecoder
 import com.fsck.k9.mail.internet.MimeUtility
 import com.fsck.k9.mail.internet.RawDataBody
-import com.fsck.k9.mailstore.BinaryMemoryBody
+import com.fsck.k9.mail.internet.SizeAware
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -44,6 +51,10 @@ private const val DEFAULT_ATTACHMENT_NAME = "attachment"
  * too. So the message is created without its attachments, largest first until what is left fits, and those are then
  * added to the draft: the small ones in a request each, the rest through an upload session in pieces.
  *
+ * The attachments stay in the files the parser writes them to and are read from there piece by piece, so what is
+ * held in memory is the text of the message and one piece at a time, however large the attachments: a message of
+ * tens of megabytes held whole, several times over, is more than many phones give an app.
+ *
  * If anything fails after the draft exists, the draft is deleted rather than left behind half built.
  */
 internal class LargeMessageUploader(
@@ -52,13 +63,26 @@ internal class LargeMessageUploader(
     private val maxInlineMimeBytes: Int,
 ) {
     /**
-     * @param mimeBytes the message as raw MIME.
+     * @param mimeFile the message as raw MIME.
      * @param folderServerId the folder to create the message in, or `null` for Drafts - where a message about to
      *   be sent is created.
      * @return the id Graph gave the complete message.
      */
-    fun create(mimeBytes: ByteArray, folderServerId: String?): String {
-        val copy = MimeMessage.parseMimeMessage(mimeBytes.inputStream(), false, logger).apply { moveBodiesToMemory() }
+    fun create(mimeFile: File, folderServerId: String?): String {
+        val bodyFiles = mutableListOf<File>()
+        try {
+            val copy = mimeFile.inputStream().buffered().use { input ->
+                MimeMessage.parseMimeMessage(input, false, logger)
+            }
+            copy.keepBodiesInTheirFiles(bodyFiles)
+
+            return create(copy, folderServerId)
+        } finally {
+            bodyFiles.forEach { it.delete() }
+        }
+    }
+
+    private fun create(copy: MimeMessage, folderServerId: String?): String {
         val detached = detachUntilFits(copy)
         val reducedMime = copy.toMimeBytes()
         if (reducedMime.size > maxInlineMimeBytes) {
@@ -98,15 +122,17 @@ internal class LargeMessageUploader(
 
     /**
      * Takes attachments out of [message], largest first, until what remains fits in one request.
+     *
+     * Sizes are measured by writing the message to a stream that only counts, and attachments are ordered by the size
+     * of their encoded form, so nothing is read into memory to decide. The encoded size is close enough to put the
+     * largest first, which is all the order is for.
      */
     private fun detachUntilFits(message: MimeMessage): List<DetachedAttachment> {
-        val candidates = message.attachmentParts()
-            .map { part -> part to part.decodedBytes(logger) }
-            .sortedByDescending { (_, bytes) -> bytes.size }
+        val candidates = message.attachmentParts().sortedByDescending { part -> part.encodedSize() }
 
         val detached = mutableListOf<DetachedAttachment>()
-        for ((part, bytes) in candidates) {
-            if (message.toMimeBytes().size <= maxInlineMimeBytes) break
+        for (part in candidates) {
+            if (message.mimeSize() <= maxInlineMimeBytes) break
 
             message.removePart(part)
             detached += DetachedAttachment(
@@ -114,24 +140,38 @@ internal class LargeMessageUploader(
                 contentType = part.mimeType ?: "application/octet-stream",
                 contentId = part.contentId,
                 isInline = part.disposition?.trim()?.startsWith("inline", ignoreCase = true) == true,
-                bytes = bytes,
+                part = part,
             )
         }
 
         return detached
     }
 
+    /**
+     * Adds [attachment] to the draft. An attachment that cannot be read from its file fails like one Graph refused,
+     * so the draft is deleted either way.
+     */
     private fun addAttachment(messageId: String, attachment: DetachedAttachment) {
-        val attachmentsPath = "me/messages/${pathSegment(messageId)}/attachments"
+        try {
+            uploadAttachment(messageId, attachment)
+        } catch (e: IOException) {
+            throw MessagingException("An attachment could not be read", true, e)
+        }
+    }
 
-        if (attachment.bytes.size <= MAX_DIRECT_ATTACHMENT_BYTES) {
+    private fun uploadAttachment(messageId: String, attachment: DetachedAttachment) {
+        val attachmentsPath = "me/messages/${pathSegment(messageId)}/attachments"
+        val size = attachment.part.decodedSize(logger)
+
+        if (size <= MAX_DIRECT_ATTACHMENT_BYTES) {
+            val bytes = attachment.part.openDecoded(logger).use { it.readBytes() }
             val body = buildJsonObject {
                 put("@odata.type", "#microsoft.graph.fileAttachment")
                 put("name", attachment.name)
                 put("contentType", attachment.contentType)
                 put("isInline", attachment.isInline)
                 attachment.contentId?.let { put("contentId", it) }
-                put("contentBytes", attachment.bytes.toByteString().base64())
+                put("contentBytes", bytes.toByteString().base64())
             }
             client.postJson(client.url(attachmentsPath), body.toString())
             return
@@ -143,7 +183,7 @@ internal class LargeMessageUploader(
                 buildJsonObject {
                     put("attachmentType", "file")
                     put("name", attachment.name)
-                    put("size", attachment.bytes.size)
+                    put("size", size)
                     put("contentType", attachment.contentType)
                     put("isInline", attachment.isInline)
                     attachment.contentId?.let { put("contentId", it) }
@@ -158,16 +198,18 @@ internal class LargeMessageUploader(
                 ?: throw MessagingException("Microsoft Graph returned no upload URL", false, null),
         )
 
-        val total = attachment.bytes.size
-        var offset = 0
-        while (offset < total) {
-            val end = minOf(offset + UPLOAD_CHUNK_BYTES, total)
-            client.putUploadChunk(
-                uploadUrl,
-                attachment.bytes.copyOfRange(offset, end),
-                "bytes $offset-${end - 1}/$total",
-            )
-            offset = end
+        attachment.part.openDecoded(logger).use { input ->
+            val buffer = ByteArray(UPLOAD_CHUNK_BYTES)
+            var offset = 0L
+            while (offset < size) {
+                val length = input.readFully(buffer, minOf(UPLOAD_CHUNK_BYTES.toLong(), size - offset).toInt())
+                if (length == 0) throw IOException("The attachment ended before its size")
+
+                val end = offset + length
+                val chunk = if (length == buffer.size) buffer else buffer.copyOf(length)
+                client.putUploadChunk(uploadUrl, chunk, "bytes $offset-${end - 1}/$size")
+                offset = end
+            }
         }
     }
 
@@ -185,7 +227,7 @@ internal class LargeMessageUploader(
         val contentType: String,
         val contentId: String?,
         val isInline: Boolean,
-        val bytes: ByteArray,
+        val part: Part,
     )
 }
 
@@ -212,25 +254,89 @@ private fun Part.fileName(): String? {
 }
 
 /**
- * Replaces the temporary files the parser keeps bodies in with copies in memory. Such a file is deleted once it has
- * been read, while what is left of the message is written out again after each attachment taken from it.
+ * Has each body the parser wrote to a temporary file read from that file every time, rather than once.
+ *
+ * The parser's file deletes itself as soon as it has been read, while what is left of the message is measured after
+ * each attachment taken from it, and written out at the end. The files are added to [files] for the caller to delete
+ * once the message is sent.
  */
-private fun Part.moveBodiesToMemory() {
+private fun Part.keepBodiesInTheirFiles(files: MutableList<File>) {
     when (val content = body) {
-        is Multipart -> content.bodyParts.forEach { it.moveBodiesToMemory() }
-        is Message -> content.moveBodiesToMemory()
-        is RawDataBody -> body = BinaryMemoryBody(content.inputStream.use { it.readBytes() }, content.encoding)
+        is Multipart -> content.bodyParts.forEach { it.keepBodiesInTheirFiles(files) }
+
+        is Message -> content.keepBodiesInTheirFiles(files)
+
+        is BinaryTempFileBody -> {
+            files += content.file
+            body = RereadableFileBody(content.file, content.encoding)
+        }
     }
 }
 
 /**
- * The file a part holds. An attached message was parsed too, and is written out again as the file it came as.
+ * A body read from its file as often as it is asked for, and left in place: [keepBodiesInTheirFiles].
  */
-private fun Part.decodedBytes(logger: Logger): ByteArray {
-    return when (val content = body) {
-        is Message -> content.toMimeBytes()
-        else -> MimeUtility.decodeBody(content, logger).use { it.readBytes() }
+private class RereadableFileBody(private val file: File, private val encoding: String?) : RawDataBody, SizeAware {
+    override fun getEncoding(): String? = encoding
+
+    override fun getInputStream(): InputStream {
+        return try {
+            file.inputStream()
+        } catch (e: IOException) {
+            throw MessagingException("Unable to open body", e)
+        }
     }
+
+    override fun setEncoding(encoding: String?) {
+        throw UnsupportedOperationException("The body is sent as it was written")
+    }
+
+    override fun writeTo(out: OutputStream) {
+        file.inputStream().use { it.copyTo(out) }
+    }
+
+    override fun getSize(): Long = file.length()
+}
+
+private fun Part.encodedSize(): Long = (body as? SizeAware)?.size ?: 0L
+
+/**
+ * The file a part holds, decoded as it is read. An attached message was parsed too, and is written out again as the
+ * file it came as.
+ */
+private fun Part.openDecoded(logger: Logger): InputStream {
+    return when (val content = body) {
+        is Message -> ByteArrayInputStream(content.toMimeBytes())
+        else -> MimeUtility.decodeBody(content, logger)
+    }
+}
+
+/**
+ * How large the file a part holds is, found by decoding it without keeping what is decoded.
+ */
+private fun Part.decodedSize(logger: Logger): Long {
+    return openDecoded(logger).use { input ->
+        val counter = CountingOutputStream()
+        input.copyTo(counter)
+        counter.count
+    }
+}
+
+/**
+ * Reads into [buffer] until [length] bytes are there or the stream ends; a decoding stream hands out fewer than asked
+ * for at a time.
+ *
+ * @return how many bytes were read.
+ */
+private fun InputStream.readFully(buffer: ByteArray, length: Int): Int {
+    var total = 0
+    while (total < length) {
+        val read = read(buffer, total, length - total)
+        if (read < 0) break
+        total += read
+    }
+
+    return total
 }
 
 /**
@@ -253,5 +359,10 @@ private fun Part.removePart(target: BodyPart) {
         multipart.bodyParts.forEach { it.removePart(target) }
     }
 }
+
+/**
+ * How large the message is as MIME, measured without holding it.
+ */
+private fun Message.mimeSize(): Long = CountingOutputStream().also { writeTo(it) }.count
 
 private fun Message.toMimeBytes(): ByteArray = ByteArrayOutputStream().also { writeTo(it) }.toByteArray()
