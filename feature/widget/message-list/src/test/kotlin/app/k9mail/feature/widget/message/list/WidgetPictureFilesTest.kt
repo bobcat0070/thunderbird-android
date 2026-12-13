@@ -1,7 +1,9 @@
 package app.k9mail.feature.widget.message.list
 
 import assertk.assertThat
+import assertk.assertions.containsExactly
 import assertk.assertions.containsExactlyInAnyOrder
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNotEqualTo
 import assertk.assertions.matches
@@ -66,5 +68,25 @@ class WidgetPictureFilesTest {
 
         assertThat(directory.listFiles()!!.toList()).containsExactlyInAnyOrder(reused, recent)
         assertThat(unused.exists()).isEqualTo(false)
+    }
+
+    @Test
+    fun `removing pictures should return the files removed, so their grants can be taken back`() {
+        val directory = temporaryFolder.newFolder()
+        val unused = storePicture(directory, byteArrayOf(1), now = 1_000L)
+        storePicture(directory, byteArrayOf(2), now = 5_000L)
+
+        val testSubject = removePicturesOlderThan(directory, cutoff = 3_000L)
+
+        assertThat(testSubject).containsExactly(unused)
+    }
+
+    @Test
+    fun `removing pictures from a directory not created yet should return nothing`() {
+        val directory = File(temporaryFolder.root, "widget_pictures")
+
+        val testSubject = removePicturesOlderThan(directory, cutoff = 3_000L)
+
+        assertThat(testSubject).isEmpty()
     }
 }

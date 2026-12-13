@@ -26,11 +26,14 @@ internal fun storePicture(directory: File, picture: ByteArray, now: Long): File 
 
 /**
  * Deletes the pictures in [directory] not stored or reused since [cutoff]: those of messages no longer in the widget.
+ *
+ * @return the files deleted.
  */
-internal fun removePicturesOlderThan(directory: File, cutoff: Long) {
-    directory.listFiles()
+internal fun removePicturesOlderThan(directory: File, cutoff: Long): List<File> {
+    return directory.listFiles()
         ?.filter { file -> file.isFile && file.lastModified() < cutoff }
-        ?.forEach { file -> file.delete() }
+        ?.filter { file -> file.delete() }
+        .orEmpty()
 }
 
 private fun sha256(data: ByteArray): String {
