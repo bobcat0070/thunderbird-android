@@ -107,7 +107,7 @@ internal val legacyMailStoreDiModule = module {
         )
     }
     single<AuthenticationServerTrust> {
-        DefaultAuthenticationServerTrust(storageProvider = get(), accountManager = get())
+        DefaultAuthenticationServerTrust(storageProvider = get(), accountManager = get(), clock = get())
     }
     single { RecipientIndex(context = get()) }
     single {
