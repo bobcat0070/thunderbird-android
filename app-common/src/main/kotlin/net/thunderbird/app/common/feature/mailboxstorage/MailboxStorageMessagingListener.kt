@@ -5,6 +5,7 @@ import kotlin.coroutines.cancellation.CancellationException
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 
 private const val LOG_TAG = "MailboxStorage"
 
@@ -18,7 +19,7 @@ internal class MailboxStorageMessagingListener(
     private val logger: Logger,
 ) : SimpleMessagingListener() {
 
-    override fun synchronizeMailboxFinished(accountId: AccountId, folderId: Long) {
+    override fun synchronizeMailboxFinished(accountId: AccountId, folderId: FolderId) {
         val account = accountManager.findById(accountId) ?: return
         if (account.inboxFolderId != folderId) return
 

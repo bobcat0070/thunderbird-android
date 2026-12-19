@@ -7,6 +7,7 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 
 private const val TAG = "LostSentMessageRecovery"
 
@@ -63,7 +64,7 @@ class LostSentMessageRecovery(
         val draftServerIds = lostMessages.mapNotNull { (messageId, messageServerId) ->
             val draftId = messageStore.moveMessage(messageId, draftsFolderId)
             // Moving leaves a placeholder behind, for a server to be told about. This message never was on one.
-            messageStore.destroyMessages(MISSING_OUTBOX_FOLDER_ID, listOf(messageServerId))
+            messageStore.destroyMessagesWithoutFolder(listOf(messageServerId))
 
             messageStore.getMessageServerId(draftId)
         }
@@ -77,13 +78,13 @@ class LostSentMessageRecovery(
  * Puts messages that are only on the device on the server as well, if the account's server takes them.
  */
 fun interface LocalMessageUploader {
-    fun upload(accountId: AccountId, folderId: Long, messageServerIds: List<String>)
+    fun upload(accountId: AccountId, folderId: FolderId, messageServerIds: List<String>)
 }
 
 internal class ControllerLocalMessageUploader(
     private val messagingController: MessagingController,
 ) : LocalMessageUploader {
-    override fun upload(accountId: AccountId, folderId: Long, messageServerIds: List<String>) {
+    override fun upload(accountId: AccountId, folderId: FolderId, messageServerIds: List<String>) {
         if (!messagingController.supportsUpload(accountId)) return
 
         for (messageServerId in messageServerIds) {

@@ -7,6 +7,9 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isTrue
 import java.util.Calendar
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import org.junit.Test
 import org.mockito.kotlin.mock
@@ -230,9 +233,9 @@ class MessageListGroupingTest {
         isForwarded = false,
         hasAttachments = false,
         uniqueId = uniqueId,
-        folderId = 1L,
+        folderId = LegacyFolderIdFactory.of(ITEM_ACCOUNT_UUID, 1L),
         messageUid = "uid$uniqueId",
-        databaseId = uniqueId,
+        messageId = LegacyMessageIdFactory.of(ITEM_ACCOUNT_UUID, uniqueId),
         threadRoot = uniqueId,
         contactColor = 0,
         classification = classification,
@@ -240,6 +243,8 @@ class MessageListGroupingTest {
     )
 
     private companion object {
+        val ITEM_ACCOUNT_UUID = AccountIdFactory.create().value
+
         /**
          * Midday, so adding or subtracting days never crosses a boundary by accident.
          */

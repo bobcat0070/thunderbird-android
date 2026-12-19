@@ -7,6 +7,9 @@ android {
 }
 
 dependencies {
+    api(projects.feature.mail.folder.api)
+    api(projects.feature.mail.message.api)
+
     implementation(projects.core.android.account)
     implementation(projects.feature.search.implLegacy)
 

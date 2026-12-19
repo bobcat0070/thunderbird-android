@@ -3,6 +3,7 @@ package com.fsck.k9.mailstore
 import app.k9mail.legacy.mailstore.MessageStore
 import net.thunderbird.core.preference.storage.StorageProvider
 import com.fsck.k9.preferences.FolderPinSettings
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 
 private const val PINNED_FOR_FILING = "pinnedForFiling"
 private const val PINNED_TO_DRAWER = "pinnedToDrawer"
@@ -43,7 +44,7 @@ internal class ImportedFolderPinsRefreshListener(
 
             folderPinSettings.pin(
                 accountUuid = accountUuid,
-                folderId = folderId,
+                folderId = LegacyFolderIdFactory.toLegacyId(folderId),
                 forFiling = storage.getBoolean("$prefix$serverId.$PINNED_FOR_FILING", false),
                 toDrawer = storage.getBoolean("$prefix$serverId.$PINNED_TO_DRAWER", false),
             )

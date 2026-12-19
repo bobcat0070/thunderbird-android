@@ -16,6 +16,10 @@ import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.ShowPictures
 import net.thunderbird.core.android.account.fake.FakeLegacyAccountManager
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.folder.api.SpecialFolderSelection
+import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.UnifiedFolderSettings
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
@@ -104,6 +108,44 @@ class AccountSettingsDataStoreTest {
     }
 
     @Test
+    fun `unified folder settings should be included by default`() {
+        // Act
+        val isAccountIncluded = testSubject.getBoolean("unified_folders_included", false)
+        val isInboxIncluded = testSubject.getBoolean("unified_folders_inbox", false)
+
+        // Assert
+        assertThat(isAccountIncluded).isTrue()
+        assertThat(isInboxIncluded).isTrue()
+    }
+
+    @Test
+    fun `excluding the account from unified folders should save it`() {
+        // Act
+        testSubject.putBoolean("unified_folders_included", false)
+
+        // Assert
+        assertThat(accountManager.findById(account.id)).isNotNull()
+            .prop("unifiedFolderSettings") { it.folderSettings.unified }
+            .isEqualTo(UnifiedFolderSettings(isAccountIncluded = false))
+        assertThat(testSubject.getBoolean("unified_folders_included", true)).isFalse()
+    }
+
+    @Test
+    fun `excluding and including unified folder roles should save them`() {
+        // Act
+        testSubject.putBoolean("unified_folders_sent", false)
+        testSubject.putBoolean("unified_folders_trash", false)
+        testSubject.putBoolean("unified_folders_sent", true)
+
+        // Assert
+        assertThat(accountManager.findById(account.id)).isNotNull()
+            .prop("unifiedFolderSettings") { it.folderSettings.unified }
+            .isEqualTo(UnifiedFolderSettings(excludedRoles = setOf(FolderRole.TRASH)))
+        assertThat(testSubject.getBoolean("unified_folders_sent", false)).isTrue()
+        assertThat(testSubject.getBoolean("unified_folders_trash", true)).isFalse()
+    }
+
+    @Test
     fun `changing subscribed folders only should refresh the folder list after saving`() {
         // Act
         testSubject.putBoolean("subscribed_folders_only", true)
@@ -147,9 +189,35 @@ class AccountSettingsDataStoreTest {
         assertThat(storedSubscribedFoldersOnlyOnRefresh).isNotNull().isTrue()
     }
 
+    @Test
+    fun `choosing a special folder should store it on the account`() {
+        // Act
+        testSubject.putString("drafts_folder", FolderListPreference.MANUAL_PREFIX + DRAFTS_FOLDER_ID)
+
+        // Assert
+        assertThat(accountManager.findById(account.id)).isNotNull().all {
+            prop(LegacyAccount::draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
+            prop(LegacyAccount::draftsFolderSelection).isEqualTo(SpecialFolderSelection.MANUAL)
+        }
+    }
+
+    @Test
+    fun `a chosen special folder should be shown as the value of its choice`() {
+        // Arrange
+        val choice = FolderListPreference.MANUAL_PREFIX + DRAFTS_FOLDER_ID
+        testSubject.putString("drafts_folder", choice)
+
+        // Act
+        val result = testSubject.getString("drafts_folder", null)
+
+        // Assert
+        assertThat(result).isEqualTo(choice)
+    }
+
     private companion object {
         const val LAST_SYNC_TIME = 1_700_000_000_000L
-        const val INBOX_FOLDER_ID = 42L
+        val INBOX_FOLDER_ID = FolderIdFactory.create()
+        val DRAFTS_FOLDER_ID = FolderIdFactory.create()
     }
 
     /** Fake account manager whose next [failingSaveCount] saves fail, like a storage commit that doesn't succeed. */

@@ -7,7 +7,6 @@ import assertk.assertions.containsOnly
 import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import kotlin.test.Test
-import kotlin.uuid.ExperimentalUuidApi
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,10 +26,10 @@ import net.thunderbird.core.preference.notification.NotificationPreference
 import net.thunderbird.core.preference.privacy.PrivacySettings
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.message.list.internal.fakes.FakeLegacyAccount
 import net.thunderbird.feature.mail.message.list.internal.fakes.FakeLegacyAccountManager
 
-@OptIn(ExperimentalUuidApi::class)
 @Suppress("MaxLineLength")
 class BuildSwipeActionsTest {
     private val defaultGeneralSettings
@@ -176,7 +175,7 @@ class BuildSwipeActionsTest {
             // Arrange
             val id = AccountIdFactory.create()
             val testSubject = createTestSubject(
-                accounts = listOf(FakeLegacyAccount(id = id, archiveFolderId = 123)),
+                accounts = listOf(FakeLegacyAccount(id = id, archiveFolderId = FolderIdFactory.create())),
                 storageValues = mapOf(
                     InteractionSettingKey.SwipeActionLeft.value to SwipeAction.Archive,
                     InteractionSettingKey.SwipeActionRight.value to SwipeAction.Archive,
@@ -277,7 +276,10 @@ class BuildSwipeActionsTest {
             val idWithoutArchiveFolder = AccountIdFactory.create()
             val accountWithoutArchiveFolder = FakeLegacyAccount(id = idWithoutArchiveFolder, archiveFolderId = null)
             val idWithArchiveFolder = AccountIdFactory.create()
-            val accountWithArchiveFolder = FakeLegacyAccount(id = idWithArchiveFolder, archiveFolderId = 123)
+            val accountWithArchiveFolder = FakeLegacyAccount(
+                id = idWithArchiveFolder,
+                archiveFolderId = FolderIdFactory.create(),
+            )
             val accounts = listOf(accountPop3, accountWithoutArchiveFolder, accountWithArchiveFolder)
             val testSubject = createTestSubject(
                 initialGeneralSettings = defaultGeneralSettings.copy(

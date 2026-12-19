@@ -12,10 +12,16 @@ import assertk.assertions.isTrue
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mailstore.DatabasePreviewType
 import com.fsck.k9.storage.RobolectricTest
+import net.thunderbird.components.core.logging.testing.TestLogger
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import com.fsck.k9.mail.MessageImportance
+
+private val ACCOUNT_ID = AccountIdFactory.create()
 
 class RetrieveMessageListOperationsTest : RobolectricTest() {
     private lateinit var sqliteDatabase: SQLiteDatabase
@@ -25,7 +31,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
     fun setUp() {
         sqliteDatabase = createDatabase()
         val lockableDatabase = createLockableDatabaseMock(sqliteDatabase)
-        retrieveMessageListOperations = RetrieveMessageListOperations(lockableDatabase)
+        retrieveMessageListOperations = RetrieveMessageListOperations(lockableDatabase, ACCOUNT_ID)
     }
 
     @After
@@ -76,9 +82,9 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
         val threadId = sqliteDatabase.createThread(messageId)
 
         val result = getMessagesFromFolder(folderId) { message ->
-            assertThat(message.id).isEqualTo(messageId)
+            assertThat(message.id).isEqualTo(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId))
             assertThat(message.messageServerId).isEqualTo("uid1")
-            assertThat(message.folderId).isEqualTo(folderId)
+            assertThat(message.folderId).isEqualTo(LegacyFolderIdFactory.of(ACCOUNT_ID.value, folderId))
             assertThat(message.fromAddresses).containsExactly(Address("from@domain.example"))
             assertThat(message.toAddresses).containsExactly(Address("to@domain.example"))
             assertThat(message.ccAddresses).containsExactly(
@@ -113,7 +119,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
 
         val result = getThreadedMessagesFromFolder(folderId) { message -> message.id }
 
-        assertThat(result).containsExactly(messageId2)
+        assertThat(result).containsExactly(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2))
     }
 
     @Test
@@ -126,7 +132,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
 
         val result = getThreadedMessagesFromFolder(folderId) { message -> message.id }
 
-        assertThat(result).containsExactly(messageId2)
+        assertThat(result).containsExactly(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2))
     }
 
     @Test
@@ -146,7 +152,10 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
             mapper = { message -> message.id },
         )
 
-        assertThat(result).containsExactly(messageId3, messageId1)
+        assertThat(result).containsExactly(
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId3),
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId1),
+        )
     }
 
     @Test
@@ -192,9 +201,9 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
         val threadId = sqliteDatabase.createThread(messageId)
 
         val result = getThreadedMessagesFromFolder(folderId) { message ->
-            assertThat(message.id).isEqualTo(messageId)
+            assertThat(message.id).isEqualTo(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId))
             assertThat(message.messageServerId).isEqualTo("uid1")
-            assertThat(message.folderId).isEqualTo(folderId)
+            assertThat(message.folderId).isEqualTo(LegacyFolderIdFactory.of(ACCOUNT_ID.value, folderId))
             assertThat(message.fromAddresses).containsExactly(Address("from@domain.example"))
             assertThat(message.toAddresses).containsExactly(Address("to@domain.example"))
             assertThat(message.ccAddresses).containsExactly(
@@ -228,7 +237,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
         sqliteDatabase.createThread(messageId2, root = threadId1)
 
         val result = getThreadedMessagesFromFolder(folderId) { message ->
-            assertThat(message.id).isEqualTo(messageId2)
+            assertThat(message.id).isEqualTo(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2))
             assertThat(message.messageServerId).isEqualTo("uid2")
             assertThat(message.threadRoot).isEqualTo(threadId1)
             "OK"
@@ -256,7 +265,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
         sqliteDatabase.createThread(messageId2, root = threadId1)
 
         val result = getThreadedMessagesFromFolder(folderId) { message ->
-            assertThat(message.id).isEqualTo(messageId2)
+            assertThat(message.id).isEqualTo(LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2))
             assertThat(message.messageDate).isEqualTo(2000L)
             assertThat(message.internalDate).isEqualTo(2001L)
             "OK"
@@ -473,7 +482,10 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
 
         val result = retrieveMessageListOperations.getThread(threadId = threadId1, sortOrder = "date DESC") { it.id }
 
-        assertThat(result).containsExactly(messageId2, messageId3)
+        assertThat(result).containsExactly(
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2),
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId3),
+        )
     }
 
     @Test
@@ -488,7 +500,10 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
 
         val result = retrieveMessageListOperations.getThread(threadId = threadId2, sortOrder = "date DESC") { it.id }
 
-        assertThat(result).containsExactly(messageId2, messageId3)
+        assertThat(result).containsExactly(
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId2),
+            LegacyMessageIdFactory.of(ACCOUNT_ID.value, messageId3),
+        )
     }
 
     @Test
@@ -504,7 +519,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
             selection = "folder_id = ?",
             selectionArgs = arrayOf(folderId.toString()),
             sortOrder = "date DESC, id DESC",
-            mapper = { message -> message.id },
+            mapper = { message -> LegacyMessageIdFactory.toLegacyId(message.id) },
             limit = 2,
         )
 
@@ -525,7 +540,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
             selection = "folder_id = ?",
             selectionArgs = arrayOf(folderId.toString()),
             sortOrder = "date DESC, id DESC",
-            mapper = { message -> message.id },
+            mapper = { message -> LegacyMessageIdFactory.toLegacyId(message.id) },
             limit = 1,
         )
 
@@ -546,7 +561,7 @@ class RetrieveMessageListOperationsTest : RobolectricTest() {
             selection = "messages.folder_id = ? AND messages.id > ?",
             selectionArgs = arrayOf(folderId.toString(), olderMessageId.toString()),
             sortOrder = "id ASC",
-            mapper = { message -> message.id },
+            mapper = { message -> LegacyMessageIdFactory.toLegacyId(message.id) },
         )
 
         assertThat(result).containsExactly(newerMessageId)

@@ -7,6 +7,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import org.junit.Test
 import net.thunderbird.feature.account.AccountIdFactory
 
@@ -53,7 +54,7 @@ class MailActionHoldTest {
     @Test
     fun `mail should no longer be hidden once it is gone from where it was`() {
         // So that mail moved back there later is shown.
-        testSubject.hold(MailActionHold.Kind.Move(folderId = 7), listOf(MESSAGE)) { }
+        testSubject.hold(MailActionHold.Kind.Move(folderId = DESTINATION_FOLDER_ID), listOf(MESSAGE)) { }
         runScheduled()
 
         testSubject.forgetReleased { message -> message == MESSAGE }
@@ -85,7 +86,8 @@ class MailActionHoldTest {
     @Test
     fun `undo should drop the action and put the mail back`() {
         var performed = 0
-        val action = testSubject.hold(MailActionHold.Kind.Move(folderId = 7), listOf(MESSAGE)) { performed++ }
+        val move = MailActionHold.Kind.Move(folderId = DESTINATION_FOLDER_ID)
+        val action = testSubject.hold(move, listOf(MESSAGE)) { performed++ }
 
         val result = testSubject.undo(action.id)
         runScheduled()
@@ -142,7 +144,8 @@ class MailActionHoldTest {
         const val DELAY_MILLIS = 3_000L
         const val NOW = 1_000_000L
         val ACCOUNT_ID = AccountIdFactory.create()
-        val MESSAGE = MessageReference(ACCOUNT_ID, 1L, "uid1")
-        val OTHER_MESSAGE = MessageReference(ACCOUNT_ID, 2L, "uid2")
+        val MESSAGE = MessageReference(ACCOUNT_ID, FolderIdFactory.create(), "uid1")
+        val OTHER_MESSAGE = MessageReference(ACCOUNT_ID, FolderIdFactory.create(), "uid2")
+        val DESTINATION_FOLDER_ID = FolderIdFactory.create()
     }
 }

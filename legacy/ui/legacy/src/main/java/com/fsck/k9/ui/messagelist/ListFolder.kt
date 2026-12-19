@@ -2,6 +2,7 @@ package com.fsck.k9.ui.messagelist
 
 import com.fsck.k9.mail.FolderType
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.folder.FolderId
 
 /**
  * A folder a message list draws from: its name, and what kind of folder it is.
@@ -19,7 +20,7 @@ internal data class ListFolder(val name: String, val type: FolderType)
  * @param folder the folder a message is in, looked up once for each folder in the list.
  */
 internal fun List<MessageListItem>.withFolderNames(
-    folder: (account: LegacyAccount, folderId: Long) -> ListFolder?,
+    folder: (account: LegacyAccount, folderId: FolderId) -> ListFolder?,
 ): List<MessageListItem> {
     val folders = distinctBy { it.account.id.toString() to it.folderId }
     if (folders.size < 2) return this

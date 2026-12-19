@@ -8,7 +8,6 @@ import com.fsck.k9.mailstore.LocalStoreProvider
 import com.fsck.k9.mailstore.toDatabaseFolderType
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import kotlin.time.ExperimentalTime
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,21 +24,18 @@ import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.outcome.Outcome
 import net.thunderbird.components.core.outcome.handleAsync
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 
 private const val TAG = "DefaultOutboxFolderManager"
 private const val OUTBOX_FOLDER_NAME = "Outbox"
 private const val VISIBLE_LIMIT = 100
 
-/**
- * Returned when the outbox folder is not known yet. Callers already treat this as "not the outbox".
- */
-private const val UNKNOWN_FOLDER_ID = -1L
-
 class DefaultOutboxFolderManager(
     private val logger: Logger,
     private val localStoreProvider: LocalStoreProvider,
-    private val outboxFolderIdCache: TimeLimitedCache<AccountId, Long>,
+    private val outboxFolderIdCache: TimeLimitedCache<AccountId, FolderId>,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : OutboxFolderManager {
@@ -50,29 +46,26 @@ class DefaultOutboxFolderManager(
     private val resolving = Collections.newSetFromMap(ConcurrentHashMap<AccountId, Boolean>())
 
     /**
-     * Answers from the cache without ever blocking, and never from the main thread's point of view does more
-     * than read a map.
+     * Answers from the cache without ever blocking: from the main thread's point of view it does no more than read
+     * a map.
      *
-     * The blocking version of this call was being made from the message list on every update - by way of "is
-     * this the outbox?", which decides whether to offer pull-to-refresh - and a cache miss there meant a
-     * database query and a burst of logging on the main thread. On a large folder that was enough to hang the
-     * app outright.
+     * The message list asks "is this the outbox?" on every update - it decides whether pull-to-refresh is offered -
+     * and a blocking lookup there meant a database query and a burst of logging on the main thread on every cache
+     * miss. On a large folder that was enough to hang the app outright.
      *
-     * A miss returns -1 and starts a lookup in the background, so the answer is right by the next update. A
-     * transiently wrong answer costs a refresh gesture that briefly is or is not offered; blocking costs the
-     * whole app.
+     * A miss returns `null` and starts a lookup in the background, so the answer is right by the next update.
      *
      * The lookup is only warming a cache, so whatever it throws is logged and dropped: an exception escaping a
      * background scope takes the app down, and an account removed mid-lookup is enough to throw one.
      */
     @Suppress("TooGenericExceptionCaught")
-    override fun getOutboxFolderIdSync(accountId: AccountId, createIfMissing: Boolean): Long {
+    override fun peekOutboxFolderId(accountId: AccountId): FolderId? {
         outboxFolderIdCache[accountId]?.let { return it.value }
 
         if (resolving.add(accountId)) {
             coroutineScope.launch {
                 try {
-                    getOutboxFolderId(accountId, createIfMissing)
+                    getOutboxFolderId(accountId)
                 } catch (e: Exception) {
                     logger.warn(TAG, e) { "Could not resolve the Outbox folder in the background." }
                 } finally {
@@ -81,15 +74,12 @@ class DefaultOutboxFolderManager(
             }
         }
 
-        return UNKNOWN_FOLDER_ID
+        return null
     }
-    @OptIn(ExperimentalTime::class)
-    override suspend fun getOutboxFolderId(
-        accountId: AccountId,
-        createIfMissing: Boolean,
-    ): Long {
-        // Deliberately unlogged: this is the hot path, called for every message list update, and the
-        // logging was itself a large part of what made the blocking version hang the app.
+
+    override suspend fun getOutboxFolderId(accountId: AccountId): FolderId {
+        // Deliberately unlogged: this is a hot path, and the logging was itself a large part of what made the
+        // blocking lookup hang the app.
         outboxFolderIdCache[accountId]?.let { entry -> return entry.value }
 
         logger.verbose(TAG) { "getOutboxFolderId() called with: uuid = $accountId" }
@@ -97,7 +87,7 @@ class DefaultOutboxFolderManager(
         return withContext(ioDispatcher) {
             val localStore = createLocalStore(accountId)
 
-            var outboxId = try {
+            var outboxId: FolderId? = try {
                 suspendCancellableCoroutine { continuation ->
                     localStore.database.execute(false) { db ->
                         db.rawQuery(
@@ -111,8 +101,9 @@ class DefaultOutboxFolderManager(
                             }
 
                             if (id != -1L) {
-                                outboxFolderIdCache.set(key = accountId, value = id)
-                                continuation.resume(id)
+                                val folderId = LegacyFolderIdFactory.of(accountId.value, id)
+                                outboxFolderIdCache.set(key = accountId, value = folderId)
+                                continuation.resume(folderId)
                             } else {
                                 continuation.resumeWithException(MessagingException("Outbox folder not found"))
                             }
@@ -121,10 +112,10 @@ class DefaultOutboxFolderManager(
                 }
             } catch (e: MessagingException) {
                 logger.warn(TAG, e) { "getOutboxFolderId: Couldn't find Outbox folder." }
-                -1L
+                null
             }
 
-            if (createIfMissing && outboxId == -1L) {
+            if (outboxId == null) {
                 logger.debug(TAG) { "Creating Outbox folder." }
                 createOutboxFolder(accountId).handleAsync(
                     onSuccess = {
@@ -133,17 +124,18 @@ class DefaultOutboxFolderManager(
                         outboxId = it
                     },
                     onFailure = { exception ->
+                        // Nothing is cached, so the next call tries to create the folder again.
                         logger.error(TAG, exception) { "Failed to create Outbox folder." }
                         throw exception
                     },
                 )
             }
 
-            outboxId
+            checkNotNull(outboxId) { "Outbox folder not found" }
         }
     }
 
-    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<Long, Exception> =
+    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<FolderId, Exception> =
         withContext(ioDispatcher) {
             logger.verbose(TAG) { "createOutboxFolder() called with: id = $accountId" }
             val localStore = createLocalStore(accountId)

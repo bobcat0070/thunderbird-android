@@ -13,6 +13,7 @@ import com.fsck.k9.controller.MailActionHold.Kind
 import com.fsck.k9.ui.R
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import net.thunderbird.feature.mail.folder.FolderId
 
 /**
  * Offers "Undo" at the bottom of the screen for as long as mail just deleted or moved is waiting in the
@@ -82,7 +83,7 @@ internal class MailActionUndoBar(
     }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private fun folderName(action: HeldAction, folderId: Long): String? {
+    private fun folderName(action: HeldAction, folderId: FolderId): String? {
         val accountId = action.messages.firstOrNull()?.accountId ?: return null
 
         return try {

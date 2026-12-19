@@ -6,15 +6,19 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isSameInstanceAs
 import kotlin.test.Test
+import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.api.SearchAttribute
 import net.thunderbird.feature.search.legacy.api.SearchCondition
 import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 
-private const val SENT_FOLDER_ID = 42L
+private val ACCOUNT_ID = AccountIdFactory.create()
+private val SENT_FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 42L)
+private val INBOX_FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 7L)
 
 class UnifiedFolderKindTest {
 
@@ -46,10 +50,10 @@ class UnifiedFolderKindTest {
     fun `a unified folder should resolve to each account's own folder`() {
         val search = createUnifiedFolderSearch(UnifiedFolderKind.INBOX)
 
-        val conditions = search.conditionsForAccount { role -> if (role == FolderRole.INBOX) 7L else null }
+        val conditions = search.conditionsForAccount { role -> if (role == FolderRole.INBOX) INBOX_FOLDER_ID else null }
 
         assertThat(conditions?.condition)
-            .isEqualTo(SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, "7"))
+            .isEqualTo(SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, INBOX_FOLDER_ID.toString()))
     }
 
     @Test
@@ -76,7 +80,7 @@ class UnifiedFolderKindTest {
         }
 
         assertThat(resolved.condition)
-            .isEqualTo(SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, "42"))
+            .isEqualTo(SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, SENT_FOLDER_ID.toString()))
     }
 
     @Test
@@ -103,7 +107,7 @@ class UnifiedFolderKindTest {
 
         assertThat(resolved.getLeafSet().mapNotNull { it.condition }.sortedBy { it.field.fieldName })
             .containsExactly(
-                SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, "42"),
+                SearchCondition(MessageSearchField.FOLDER, SearchAttribute.EQUALS, SENT_FOLDER_ID.toString()),
                 SearchCondition(MessageSearchField.SUBJECT, SearchAttribute.CONTAINS, "invoice"),
             )
         assertThat(resolved.operator).isEqualTo(SearchConditionTreeNode.Operator.AND)

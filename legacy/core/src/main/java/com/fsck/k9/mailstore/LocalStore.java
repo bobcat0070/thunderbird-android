@@ -50,6 +50,10 @@ import com.fsck.k9.message.extractors.AttachmentInfoExtractor;
 import kotlin.time.Clock;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.feature.account.AccountId;
+import net.thunderbird.feature.mail.folder.FolderId;
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory;
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory;
+import net.thunderbird.feature.mail.message.MessageId;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 import net.thunderbird.feature.search.legacy.LocalMessageSearch;
 import net.thunderbird.feature.search.legacy.api.SearchAttribute;
@@ -196,7 +200,7 @@ public class LocalStore {
         Logger logger
     ) throws MessagingException {
         this.logger = logger;
-        pendingCommandSerializer = PendingCommandSerializer.getInstance();
+        pendingCommandSerializer = new PendingCommandSerializer(accountId);
         attachmentInfoExtractor = DI.get(AttachmentInfoExtractor.class);
         StorageFilesProviderFactory storageFilesProviderFactory = DI.get(StorageFilesProviderFactory.class);
         storageFilesProvider = storageFilesProviderFactory.createStorageFilesProvider(accountId);
@@ -213,7 +217,7 @@ public class LocalStore {
         database.open();
 
         Clock clock = DI.get(Clock.class);
-        outboxStateRepository = new OutboxStateRepository(database, clock);
+        outboxStateRepository = new OutboxStateRepository(database, clock, accountId);
     }
 
     public static int getDbVersion() {
@@ -233,8 +237,36 @@ public class LocalStore {
         return new LocalFolder(this, serverId, generalSettingsManager, localMessageUidPrefixProvider, logger);
     }
 
-    public LocalFolder getFolder(long folderId) {
+    private LocalFolder getFolder(long folderId) {
         return new LocalFolder(this, folderId, generalSettingsManager, localMessageUidPrefixProvider, logger);
+    }
+
+    public LocalFolder getFolder(FolderId folderId) {
+        if (!LegacyFolderIdFactory.INSTANCE.isLegacy(folderId)) {
+            throw new IllegalArgumentException("Folder ID is not backed by legacy storage");
+        }
+        if (!LegacyFolderIdFactory.INSTANCE.belongsToAccount(folderId, accountId.getValue())) {
+            throw new IllegalArgumentException("Folder ID does not belong to this account");
+        }
+        return getFolder(LegacyFolderIdFactory.INSTANCE.toLegacyId(folderId));
+    }
+
+    long toLegacyMessageId(MessageId messageId) {
+        if (!LegacyMessageIdFactory.INSTANCE.isLegacy(messageId)) {
+            throw new IllegalArgumentException("Message ID is not backed by legacy storage");
+        }
+        if (!LegacyMessageIdFactory.INSTANCE.belongsToAccount(messageId, accountId.getValue())) {
+            throw new IllegalArgumentException("Message ID does not belong to this account");
+        }
+        return LegacyMessageIdFactory.INSTANCE.toLegacyId(messageId);
+    }
+
+    private List<Long> toLegacyMessageIds(List<MessageId> messageIds) {
+        List<Long> legacyMessageIds = new ArrayList<>(messageIds.size());
+        for (MessageId messageId : messageIds) {
+            legacyMessageIds.add(toLegacyMessageId(messageId));
+        }
+        return legacyMessageIds;
     }
 
     public LocalFolder getFolder(String serverId, String name, FolderType type) {
@@ -606,13 +638,13 @@ public class LocalStore {
 
     @Nullable
     private LocalMessage loadLocalMessageByMessageId(long messageId) throws MessagingException {
-        Map<Long, List<String>> folderIdsAndUids = getFolderIdsAndUids(Collections.singletonList(messageId), false);
+        Map<FolderId, List<String>> folderIdsAndUids = getFolderIdsAndUids(Collections.singletonList(messageId), false);
         if (folderIdsAndUids.isEmpty()) {
             return null;
         }
 
-        Map.Entry<Long, List<String>> entry = folderIdsAndUids.entrySet().iterator().next();
-        long folderId = entry.getKey();
+        Map.Entry<FolderId, List<String>> entry = folderIdsAndUids.entrySet().iterator().next();
+        FolderId folderId = entry.getKey();
         String uid = entry.getValue().get(0);
 
         LocalFolder folder = getFolder(folderId);
@@ -693,13 +725,13 @@ public class LocalStore {
         public String type;
     }
 
-    public long createLocalFolder(String folderName, FolderType type) throws MessagingException {
+    public FolderId createLocalFolder(String folderName, FolderType type) throws MessagingException {
         return createLocalFolder(folderName, type, 0, MoreMessages.FALSE);
     }
 
-    public long createLocalFolder(
+    public FolderId createLocalFolder(
         String folderName, FolderType type, int visibleLimit, MoreMessages moreMessages) throws MessagingException {
-        return database.execute(true, (DbCallback<Long>) db -> {
+        long databaseId = database.execute(true, (DbCallback<Long>) db -> {
             ContentValues values = new ContentValues();
             values.put("name", folderName);
             values.putNull("server_id");
@@ -711,6 +743,12 @@ public class LocalStore {
 
             return db.insert("folders", null, values);
         });
+
+        if (databaseId == -1) {
+            throw new MessagingException("Folder could not be created");
+        }
+
+        return LegacyFolderIdFactory.INSTANCE.of(accountId.getValue(), databaseId);
     }
 
     static String serializeFlags(Iterable<Flag> flags) {
@@ -853,16 +891,17 @@ public class LocalStore {
      * statements as possible.
      *
      * @param messageIds
-     *         A list of primary keys in the "messages" table.
+     *         The messages to change.
      * @param flag
      *         The flag to change. This must be a flag with a separate column in the database.
      * @param newState
      *         {@code true}, if the flag should be set. {@code false}, otherwise.
      *
      */
-    public void setFlag(final List<Long> messageIds, final Flag flag, final boolean newState)
+    public void setFlag(final List<MessageId> messageIds, final Flag flag, final boolean newState)
             throws MessagingException {
 
+        final List<Long> legacyMessageIds = toLegacyMessageIds(messageIds);
         final ContentValues cv = new ContentValues();
         cv.put(getColumnNameForFlag(flag), newState);
 
@@ -870,12 +909,12 @@ public class LocalStore {
 
             @Override
             public int getListSize() {
-                return messageIds.size();
+                return legacyMessageIds.size();
             }
 
             @Override
             public String getListItem(int index) {
-                return Long.toString(messageIds.get(index));
+                return Long.toString(legacyMessageIds.get(index));
             }
 
             @Override
@@ -947,6 +986,34 @@ public class LocalStore {
      * Get folder ID and UID for the supplied messages.
      *
      * @param messageIds
+     *         The messages to look up.
+     *
+     * @return The list of UIDs for the messages grouped by folder ID.
+     *
+     */
+    public Map<FolderId, List<String>> getFolderIdsAndUids(final List<MessageId> messageIds)
+            throws MessagingException {
+        return getFolderIdsAndUids(toLegacyMessageIds(messageIds), false);
+    }
+
+    /**
+     * Get folder ID and UID for all messages in the supplied threads.
+     *
+     * @param threadRootIds
+     *         The thread IDs of the messages at the root of a thread.
+     *
+     * @return The list of UIDs for the messages grouped by folder ID.
+     *
+     */
+    public Map<FolderId, List<String>> getFolderIdsAndUidsForThreads(final List<Long> threadRootIds)
+            throws MessagingException {
+        return getFolderIdsAndUids(threadRootIds, true);
+    }
+
+    /**
+     * Get folder ID and UID for the supplied messages.
+     *
+     * @param messageIds
      *         A list of primary keys in the "messages" table.
      * @param threadedList
      *         If this is {@code true}, {@code messageIds} contains the thread IDs of the messages
@@ -957,10 +1024,10 @@ public class LocalStore {
      * @return The list of UIDs for the messages grouped by folder ID.
      *
      */
-    public Map<Long, List<String>> getFolderIdsAndUids(final List<Long> messageIds,
+    private Map<FolderId, List<String>> getFolderIdsAndUids(final List<Long> messageIds,
             final boolean threadedList) throws MessagingException {
 
-        final Map<Long, List<String>> folderMap = new HashMap<>();
+        final Map<FolderId, List<String>> folderMap = new HashMap<>();
 
         doBatchSetSelection(new BatchSetSelection() {
 
@@ -1000,7 +1067,7 @@ public class LocalStore {
                 try {
                     while (cursor.moveToNext()) {
                         String uid = cursor.getString(0);
-                        Long folderId = cursor.getLong(1);
+                        FolderId folderId = LegacyFolderIdFactory.INSTANCE.of(accountId.getValue(), cursor.getLong(1));
 
                         List<String> uidList = folderMap.get(folderId);
                         if (uidList == null) {

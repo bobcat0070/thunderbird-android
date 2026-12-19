@@ -14,11 +14,13 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.packages.ParcelsArrivingToday
 import net.thunderbird.feature.search.legacy.UnifiedFolderKind
@@ -116,7 +118,7 @@ internal class LegacyTodaySummarySource(
             account = account,
             selection = "messages.folder_id = ? AND messages.read = 0 AND messages.classification = ? AND " +
                 "messages.date >= ?",
-            arguments = listOf(inbox.toString(), MessageClass.HUMAN.name, since.toString()),
+            arguments = listOf(inbox.toFolderIdSelectionArg(), MessageClass.HUMAN.name, since.toString()),
         )
     }
 
@@ -131,7 +133,8 @@ internal class LegacyTodaySummarySource(
             account = account,
             selection = "messages.date >= ? AND " +
                 "(messages.classification IS NULL OR messages.classification != ?)$folderCondition",
-            arguments = listOf(since.toString(), MessageClass.NEWSLETTER.name) + settled.map { it.toString() },
+            arguments =
+            listOf(since.toString(), MessageClass.NEWSLETTER.name) + settled.map { it.toFolderIdSelectionArg() },
         )
     }
 
@@ -144,7 +147,7 @@ internal class LegacyTodaySummarySource(
                 val from = message.fromAddresses.firstOrNull()
                 Row(
                     accountId = account.id.toString(),
-                    folderId = message.folderId,
+                    folderId = LegacyFolderIdFactory.toLegacyId(message.folderId),
                     messageServerId = message.messageServerId,
                     sender = from?.personal?.takeIf { it.isNotBlank() } ?: from?.address,
                     senderAddress = from?.address,
@@ -161,11 +164,13 @@ internal class LegacyTodaySummaryDestinations(private val context: Context) : To
 
     override fun message(message: WaitingMessage): Intent = MessageHomeActivity.actionDisplayMessageIntent(
         context = context,
-        messageReference = MessageReference(
-            accountId = AccountIdFactory.of(message.accountId),
-            folderId = message.folderId,
-            uid = message.messageServerId,
-        ),
+        messageReference = AccountIdFactory.of(message.accountId).let { accountId ->
+            MessageReference(
+                accountId = accountId,
+                folderId = LegacyFolderIdFactory.of(accountId.value, message.folderId),
+                uid = message.messageServerId,
+            )
+        },
     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
 
     override fun packages(): Intent = FeatureLauncherActivity.getIntent(context, FeatureLauncherTarget.Packages)

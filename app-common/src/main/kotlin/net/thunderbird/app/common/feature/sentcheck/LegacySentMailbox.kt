@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 
 /**
  * How long to wait for the controller, which may have a sync to finish first. Within the ten minutes Android gives a
@@ -59,7 +60,7 @@ internal class LegacySentMailbox(
         }
     }
 
-    private fun findFolderIds(accountId: AccountId, selection: String, messageIdHeader: String): Set<Long> {
+    private fun findFolderIds(accountId: AccountId, selection: String, messageIdHeader: String): Set<FolderId> {
         return messageStoreManager.getMessageStore(accountId).getMessages(
             selection = selection,
             selectionArgs = arrayOf(messageIdHeader),
@@ -81,7 +82,7 @@ internal class LegacySentMailbox(
         val sentFolderId = accountManager.findById(accountId)?.sentFolderId ?: return false
         val isSynced = AtomicBoolean(false)
         val listener = object : SimpleMessagingListener() {
-            override fun synchronizeMailboxFinished(accountId: AccountId, folderId: Long) {
+            override fun synchronizeMailboxFinished(accountId: AccountId, folderId: FolderId) {
                 isSynced.set(true)
             }
         }

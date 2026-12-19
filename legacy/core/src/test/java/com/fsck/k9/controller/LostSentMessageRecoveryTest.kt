@@ -22,6 +22,8 @@ import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.android.account.fake.FakeLegacyAccountManager
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.Before
 import org.junit.Test
 import org.koin.core.component.inject
@@ -49,12 +51,12 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
     @Test
     fun `a lost message should be moved to Drafts and uploaded`() {
         val draftsFolderId = createFolder(accountId, FolderType.DRAFTS)
-        saveMessage(accountId, MISSING_FOLDER_ID, subject = "Lost")
+        saveLostMessage(accountId, subject = "Lost")
 
         createTestSubject(createAccount(accountId, draftsFolderId)).moveLostMessagesToDrafts()
 
         assertThat(subjectsIn(accountId, draftsFolderId)).containsExactly("Lost")
-        assertThat(subjectsIn(accountId, MISSING_FOLDER_ID)).isEmpty()
+        assertThat(lostSubjects(accountId)).isEmpty()
         assertThat(uploads).containsExactly(
             Upload(accountId, draftsFolderId, serverIdsIn(accountId, draftsFolderId)),
         )
@@ -76,7 +78,7 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
     @Test
     fun `a lost message should only be moved once`() {
         val draftsFolderId = createFolder(accountId, FolderType.DRAFTS)
-        saveMessage(accountId, MISSING_FOLDER_ID, subject = "Lost")
+        saveLostMessage(accountId, subject = "Lost")
         val testSubject = createTestSubject(createAccount(accountId, draftsFolderId))
 
         testSubject.moveLostMessagesToDrafts()
@@ -88,11 +90,11 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
 
     @Test
     fun `a lost message should stay where it is without a Drafts folder`() {
-        saveMessage(accountId, MISSING_FOLDER_ID, subject = "Lost")
+        saveLostMessage(accountId, subject = "Lost")
 
         createTestSubject(createAccount(accountId, draftsFolderId = null)).moveLostMessagesToDrafts()
 
-        assertThat(subjectsIn(accountId, MISSING_FOLDER_ID)).containsExactly("Lost")
+        assertThat(lostSubjects(accountId)).containsExactly("Lost")
         assertThat(uploads).isEmpty()
     }
 
@@ -100,8 +102,8 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
     fun `an account that fails should not keep the next one from being recovered`() {
         val failingDraftsFolderId = createFolder(failingAccountId, FolderType.DRAFTS)
         val draftsFolderId = createFolder(accountId, FolderType.DRAFTS)
-        saveMessage(failingAccountId, MISSING_FOLDER_ID, subject = "Lost first")
-        saveMessage(accountId, MISSING_FOLDER_ID, subject = "Lost second")
+        saveLostMessage(failingAccountId, subject = "Lost first")
+        saveLostMessage(accountId, subject = "Lost second")
         val testSubject = createTestSubject(
             createAccount(failingAccountId, failingDraftsFolderId),
             createAccount(accountId, draftsFolderId),
@@ -126,13 +128,28 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
         logger = TestLogger(),
     )
 
-    private fun createAccount(id: AccountId, draftsFolderId: Long?): LegacyAccount =
+    private fun createAccount(id: AccountId, draftsFolderId: FolderId?): LegacyAccount =
         FakeLegacyAccount.create(id = id).copy(draftsFolderId = draftsFolderId)
 
-    private fun createFolder(accountId: AccountId, type: FolderType): Long =
-        localStoreProvider.getInstance(accountId).createLocalFolder(type.name, type, 100, MoreMessages.UNKNOWN)
+    private fun createFolder(accountId: AccountId, type: FolderType, name: String = type.name): FolderId =
+        localStoreProvider.getInstance(accountId).createLocalFolder(name, type, 100, MoreMessages.UNKNOWN)
 
-    private fun saveMessage(accountId: AccountId, folderId: Long, subject: String) {
+    /**
+     * Saves a message where the builds that lost sent mail put it: under the folder ID `-1`, which no folder has and
+     * no [FolderId] can name. It is saved to a folder of its own first and then taken out of it.
+     */
+    private fun saveLostMessage(accountId: AccountId, subject: String) {
+        val folderId = createFolder(accountId, FolderType.REGULAR, name = "Before $subject")
+        saveMessage(accountId, folderId, subject)
+        localStoreProvider.getInstance(accountId).database.execute(false) { db ->
+            db.execSQL(
+                "UPDATE messages SET folder_id = ? WHERE folder_id = ?",
+                arrayOf<Any>(MISSING_FOLDER_ID, LegacyFolderIdFactory.toLegacyId(folderId)),
+            )
+        }
+    }
+
+    private fun saveMessage(accountId: AccountId, folderId: FolderId, subject: String) {
         val message = MimeMessage().apply {
             this.subject = subject
             setFrom(Address("alice@domain.example"))
@@ -143,11 +160,14 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
         messageStoreManager.getMessageStore(accountId).saveLocalMessage(folderId, messageData)
     }
 
-    private fun subjectsIn(accountId: AccountId, folderId: Long): List<String> =
-        messagesIn(accountId, folderId).map { (subject, _) -> subject }
+    private fun subjectsIn(accountId: AccountId, folderId: FolderId): List<String> =
+        messagesIn(accountId, LegacyFolderIdFactory.toLegacyId(folderId)).map { (subject, _) -> subject }
 
-    private fun serverIdsIn(accountId: AccountId, folderId: Long): List<String> =
-        messagesIn(accountId, folderId).map { (_, serverId) -> serverId }
+    private fun lostSubjects(accountId: AccountId): List<String> =
+        messagesIn(accountId, MISSING_FOLDER_ID).map { (subject, _) -> subject }
+
+    private fun serverIdsIn(accountId: AccountId, folderId: FolderId): List<String> =
+        messagesIn(accountId, LegacyFolderIdFactory.toLegacyId(folderId)).map { (_, serverId) -> serverId }
 
     private fun messagesIn(accountId: AccountId, folderId: Long): List<Pair<String, String>> =
         messageStoreManager.getMessageStore(accountId).getMessages(
@@ -157,5 +177,5 @@ class LostSentMessageRecoveryTest : K9RobolectricTest() {
             messageMapper = { message -> message.subject.orEmpty() to message.messageServerId },
         )
 
-    private data class Upload(val accountId: AccountId, val folderId: Long, val messageServerIds: List<String>)
+    private data class Upload(val accountId: AccountId, val folderId: FolderId, val messageServerIds: List<String>)
 }

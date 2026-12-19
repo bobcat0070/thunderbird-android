@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.common.feature.mailscan.messageReferenceOf
 import net.thunderbird.app.common.feature.mailscan.openStoredMessage
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.app.common.feature.mailscan.toKey
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
@@ -135,7 +136,7 @@ internal class LegacyExpiredMailSource(
         return rows(
             account = account,
             selection = "messages.folder_id = ? AND messages.uid = ?$folderCondition",
-            arguments = listOf(reference.folderId.toString(), reference.uid) + folderArgs,
+            arguments = listOf(reference.folderId.toFolderIdSelectionArg(), reference.uid) + folderArgs,
             limit = 1,
         ).firstOrNull()?.toExpiredMail(ExpiredKind.DELIVERED_PARCEL)
     }
@@ -143,7 +144,8 @@ internal class LegacyExpiredMailSource(
     private fun settledFolderCondition(account: LegacyAccount): Pair<String, List<String>> {
         val ids = SETTLED_FOLDERS.mapNotNull { account.specialFolderId(it) }
         if (ids.isEmpty()) return "" to emptyList()
-        return " AND messages.folder_id NOT IN (${ids.joinToString(",") { "?" }})" to ids.map { it.toString() }
+        return " AND messages.folder_id NOT IN (${ids.joinToString(",") { "?" }})" to
+            ids.map { it.toFolderIdSelectionArg() }
     }
 
     private fun rows(

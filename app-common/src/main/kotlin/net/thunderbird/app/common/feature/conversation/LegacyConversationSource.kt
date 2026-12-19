@@ -31,6 +31,10 @@ import net.thunderbird.feature.blocklist.BlocklistKind
 import net.thunderbird.feature.conversation.ConversationMessage
 import net.thunderbird.feature.conversation.ConversationSource
 import net.thunderbird.feature.conversation.MessageBody
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.MessageId
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import net.thunderbird.feature.mail.message.reader.api.html.MessageReaderHtmlSettingsProvider
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
@@ -164,15 +168,15 @@ internal class LegacyConversationSource(
             reference.folderId,
             reference.uid,
             object : SimpleMessagingListener() {
-                override fun loadMessageRemoteFinished(accountId: AccountId?, folderId: Long, uid: String?) {
+                override fun loadMessageRemoteFinished(accountId: AccountId, folderId: FolderId, uid: String) {
                     if (continuation.isActive) continuation.resume(true)
                 }
 
                 override fun loadMessageRemoteFailed(
-                    accountId: AccountId?,
-                    folderId: Long,
-                    uid: String?,
-                    t: Throwable?,
+                    accountId: AccountId,
+                    folderId: FolderId,
+                    uid: String,
+                    t: Throwable,
                 ) {
                     if (continuation.isActive) continuation.resume(false)
                 }
@@ -189,7 +193,7 @@ private fun threadSearch(accountId: String, threadRoot: Long) = LocalMessageSear
 }
 
 private fun MessageListItem.toConversationMessage() = ConversationMessage(
-    key = listOf(account.id.toString(), folderId.toString(), databaseId.toString(), messageUid)
+    key = listOf(account.id.toString(), folderId.toString(), messageId.toString(), messageUid)
         .joinToString(KEY_SEPARATOR),
     senderName = displayName.toString(),
     senderAddress = displayAddress?.address,
@@ -202,17 +206,17 @@ private fun MessageListItem.toConversationMessage() = ConversationMessage(
 )
 
 /**
- * The message a key names, and its database id; the server id goes last, as the one part that may hold the separator.
+ * The message a key names, and its ID; the server id goes last, as the one part that may hold the separator.
  */
-private fun parse(key: String): Pair<MessageReference, Long>? {
+private fun parse(key: String): Pair<MessageReference, MessageId>? {
     val parts = key.split(KEY_SEPARATOR, limit = KEY_PARTS)
     if (parts.size != KEY_PARTS) return null
 
     val accountId = runCatching { AccountIdFactory.of(parts[0]) }.getOrNull()
-    val folderId = parts[1].toLongOrNull()
-    val databaseId = parts[2].toLongOrNull()
-    return if (accountId != null && folderId != null && databaseId != null) {
-        MessageReference(accountId, folderId, parts[SERVER_ID_PART]) to databaseId
+    val folderId = runCatching { FolderIdFactory.of(parts[1]) }.getOrNull()
+    val messageId = runCatching { MessageIdFactory.of(parts[2]) }.getOrNull()
+    return if (accountId != null && folderId != null && messageId != null) {
+        MessageReference(accountId, folderId, parts[SERVER_ID_PART]) to messageId
     } else {
         null
     }

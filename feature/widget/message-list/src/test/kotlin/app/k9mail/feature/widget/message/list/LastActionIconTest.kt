@@ -6,6 +6,8 @@ import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import org.junit.Test
 
@@ -46,13 +48,13 @@ class LastActionIconTest {
         threadCount = 0,
         threadRoot = 0,
         accountColor = 0,
-        messageReference = MessageReference(AccountIdFactory.create(), 1L, "uid"),
+        messageReference = MessageReference(AccountIdFactory.create(), FolderIdFactory.create(), "uid"),
         uniqueId = 1L,
         classification = MessageClass.HUMAN,
         sortSubject = null,
         sortMessageDate = 0L,
         sortInternalDate = 0L,
         sortIsStarred = false,
-        sortDatabaseId = 1L,
+        sortMessageId = MessageIdFactory.create(),
     )
 }

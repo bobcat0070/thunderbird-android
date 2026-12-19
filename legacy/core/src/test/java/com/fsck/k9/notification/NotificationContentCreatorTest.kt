@@ -27,13 +27,14 @@ import net.thunderbird.feature.blocklist.BlocklistMatch
 import net.thunderbird.feature.blocklist.DomainBlocklist
 import net.thunderbird.feature.impersonation.Impersonation
 import net.thunderbird.feature.impersonation.ImpersonationChecker
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import org.junit.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stubbing
 
-private const val FOLDER_ID = 23L
+private val FOLDER_ID = FolderIdFactory.create()
 private const val UID = "42"
 private const val PREVIEW = "Message preview text"
 private const val SUBJECT = "Message subject"

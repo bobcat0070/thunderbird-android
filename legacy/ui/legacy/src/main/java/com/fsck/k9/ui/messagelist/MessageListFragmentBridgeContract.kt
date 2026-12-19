@@ -6,6 +6,7 @@ import androidx.fragment.app.FragmentActivity
 import app.k9mail.legacy.message.controller.MessageReference
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 
 /**
@@ -29,7 +30,7 @@ interface MessageListFragmentBridgeContract {
 
     // region [used on MessageListHandler]
     fun progress(progress: Boolean)
-    fun folderLoading(folderId: Long, loading: Boolean)
+    fun folderLoading(folderId: FolderId, loading: Boolean)
     fun remoteSearchFinished()
     // endregion [used on MessageListHandler]
 
@@ -69,7 +70,7 @@ interface MessageListFragmentBridgeContract {
         fun openMessage(messageReference: MessageReference)
         fun setMessageListTitle(title: String, subtitle: String? = null)
         fun onCompose(accountId: AccountId?)
-        fun startSearch(query: String, accountId: AccountId?, folderId: Long?): Boolean
+        fun startSearch(query: String, accountId: AccountId?, folderId: FolderId?): Boolean
         fun startSupportActionMode(callback: ActionMode.Callback): ActionMode?
         fun goBack()
 

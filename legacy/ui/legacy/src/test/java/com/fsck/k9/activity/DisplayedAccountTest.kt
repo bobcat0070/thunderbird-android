@@ -46,12 +46,13 @@ class DisplayedAccountTest {
     }
 
     @Test
-    fun `a search of every account that is not a unified view should show none`() {
-        // As upstream decides for such searches, e.g. a search typed across all accounts.
+    fun `a search of every account that is not a unified view should keep the current account`() {
+        // As upstream decides for such searches since its main branch of 2026-12-18, e.g. a search typed across all
+        // accounts.
         val search = LocalMessageSearch()
 
         val testSubject = search.displayedAccount(currentAccount = firstAccount, accountManager = accountManager)
 
-        assertThat(testSubject).isNull()
+        assertThat(testSubject).isSameInstanceAs(firstAccount)
     }
 }

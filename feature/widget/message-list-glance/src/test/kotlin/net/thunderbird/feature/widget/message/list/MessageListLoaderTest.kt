@@ -30,10 +30,15 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.search.legacy.SearchAccount
 
-private const val INBOX_FOLDER_ID = 1L
+/**
+ * The inbox is a folder of the database, as every folder a search names must be.
+ */
+private fun inboxFolderIdOf(accountId: AccountId) = LegacyFolderIdFactory.of(accountId.value, 1L)
 
 class MessageListLoaderTest {
     private val messageListRepository = FakeMessageListRepository()
@@ -107,7 +112,7 @@ private fun createAccount(id: AccountId) = LegacyAccount(
     ),
     incomingServerSettings = createServerSettings(type = "imap"),
     outgoingServerSettings = createServerSettings(type = "smtp"),
-    inboxFolderId = INBOX_FOLDER_ID,
+    inboxFolderId = inboxFolderIdOf(id),
     identities = listOf(Identity(email = "user@domain.example")),
 )
 
@@ -175,9 +180,11 @@ private class FakeMessageListPreferencesManager : MessageListPreferencesManager 
 }
 
 private class FakeOutboxFolderManager : OutboxFolderManager {
-    override suspend fun getOutboxFolderId(accountId: AccountId, createIfMissing: Boolean): Long = error("not used")
+    override suspend fun getOutboxFolderId(accountId: AccountId): FolderId = error("not used")
 
-    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<Long, Exception> = error("not used")
+    override fun peekOutboxFolderId(accountId: AccountId): FolderId? = error("not used")
+
+    override suspend fun createOutboxFolder(accountId: AccountId): Outcome<FolderId, Exception> = error("not used")
 
     override suspend fun hasPendingMessages(accountId: AccountId): Boolean = error("not used")
 }

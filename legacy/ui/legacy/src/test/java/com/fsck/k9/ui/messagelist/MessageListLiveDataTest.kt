@@ -8,6 +8,8 @@ import assertk.assertions.isSameInstanceAs
 import assertk.assertions.isTrue
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.SortType
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import org.junit.Test
@@ -176,7 +178,7 @@ class MessageListLiveDataTest {
         uniqueId = uniqueId,
         folderId = FOLDER_ID,
         messageUid = "uid$uniqueId",
-        databaseId = uniqueId,
+        messageId = LegacyMessageIdFactory.of(ACCOUNT_ID.value, uniqueId),
         threadRoot = uniqueId,
         contactColor = 0,
         classification = MessageClass.HUMAN,
@@ -185,7 +187,7 @@ class MessageListLiveDataTest {
 
     private companion object {
         val ACCOUNT_ID = AccountIdFactory.create()
-        const val FOLDER_ID = 1L
+        val FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 1L)
         val SEARCH = LocalMessageSearch()
     }
 }

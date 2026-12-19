@@ -8,6 +8,7 @@ import com.fsck.k9.FakeLegacyAccount
 import net.thunderbird.core.preference.storage.StorageProvider
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.components.core.outcome.Outcome
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.FolderType
 import net.thunderbird.feature.mail.folder.api.RemoteFolder
 import net.thunderbird.feature.mail.folder.api.RemoteFolderDetails
@@ -68,7 +69,7 @@ class CategoryGroupingStoreTest : K9RobolectricTest() {
         val account = FakeLegacyAccount.ACCOUNT
         testSubject.setFolderGrouping(account.id.toString(), "Sent", CategoryGrouping.GROUPED)
         val provider = FolderSettingsProvider(
-            remoteFolderDetailsRepository = FakeRemoteFolderDetailsRepository(folder(1L, "Sent"), folder(2L, "Work")),
+            remoteFolderDetailsRepository = FakeRemoteFolderDetailsRepository(folder("Sent"), folder("Work")),
             categoryGroupingStore = testSubject,
         )
 
@@ -79,8 +80,13 @@ class CategoryGroupingStoreTest : K9RobolectricTest() {
             .isEqualTo(listOf("Sent" to CategoryGrouping.GROUPED))
     }
 
-    private fun folder(id: Long, serverId: String) = RemoteFolderDetails(
-        folder = RemoteFolder(id = id, serverId = serverId, name = serverId, type = FolderType.REGULAR),
+    private fun folder(serverId: String) = RemoteFolderDetails(
+        folder = RemoteFolder(
+            id = FolderIdFactory.create(),
+            serverId = serverId,
+            name = serverId,
+            type = FolderType.REGULAR,
+        ),
         isInTopGroup = false,
         isSyncEnabled = false,
         isVisible = true,

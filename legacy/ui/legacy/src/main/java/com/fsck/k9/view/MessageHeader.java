@@ -70,6 +70,7 @@ import net.thunderbird.core.common.mail.Flag;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListDateTimeFormat;
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager;
+import net.thunderbird.feature.mail.folder.FolderId;
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyAction;
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyActions;
 import net.thunderbird.feature.mail.message.reader.api.strategy.ReplyActionStrategy;
@@ -429,9 +430,9 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         List<String> authenticationResults = authenticationResults(message);
         String accountId = accountUuid;
         Long receivedAt = SenderNotes.receivedAt(message);
-        Long spamFolderId = account.getSpamFolderId();
+        FolderId spamFolderId = account.getSpamFolderId();
         boolean canMarkSpam = spamFolderId != null && !(message instanceof LocalMessage &&
-                ((LocalMessage) message).getFolder().getDatabaseId() == spamFolderId);
+                spamFolderId.equals(((LocalMessage) message).getFolder().getFolderId()));
         String check = message.getUid() + "\n" + senderAddress + "\n" + replyTo;
         currentSenderNotesCheck = check;
 

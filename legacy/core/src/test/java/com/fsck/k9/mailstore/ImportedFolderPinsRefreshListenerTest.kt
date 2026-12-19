@@ -11,6 +11,9 @@ import com.fsck.k9.K9RobolectricTest
 import net.thunderbird.core.preference.storage.StorageProvider
 import com.fsck.k9.preferences.FolderPinSettings
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.Test
 import org.koin.core.component.inject
 import org.mockito.kotlin.mock
@@ -90,7 +93,12 @@ class ImportedFolderPinsRefreshListenerTest : K9RobolectricTest() {
     private fun listenerFor(folders: Map<String, Long>) = ImportedFolderPinsRefreshListener(
         storageProvider = storageProvider,
         accountUuid = ACCOUNT,
-        messageStore = FakeMessageStore(folders),
+        // The store answers with folder IDs; pins keep the legacy number inside them.
+        messageStore = FakeMessageStore(
+            folders.mapValues { (_, legacyId) ->
+                LegacyFolderIdFactory.of(AccountIdFactory.of(ACCOUNT).value, legacyId)
+            },
+        ),
         folderPinSettings = pins,
     )
 
@@ -112,9 +120,9 @@ class ImportedFolderPinsRefreshListenerTest : K9RobolectricTest() {
      * Answers only the question the listener asks; everything else is left to a delegate that is never called.
      */
     private class FakeMessageStore(
-        private val folderIds: Map<String, Long>,
+        private val folderIds: Map<String, FolderId>,
         private val delegate: MessageStore = mock(),
     ) : MessageStore by delegate {
-        override fun getFolderId(folderServerId: String): Long? = folderIds[folderServerId]
+        override fun getFolderId(folderServerId: String): FolderId? = folderIds[folderServerId]
     }
 }

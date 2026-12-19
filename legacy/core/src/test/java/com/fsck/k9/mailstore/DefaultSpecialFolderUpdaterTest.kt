@@ -7,7 +7,6 @@ import assertk.assertions.isNull
 import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
-import kotlin.uuid.ExperimentalUuidApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -26,8 +25,10 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
-import net.thunderbird.feature.mail.folder.api.FolderDetails
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderType
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.folder.api.FolderDetails
 import net.thunderbird.feature.mail.folder.api.RemoteFolder
 import net.thunderbird.feature.mail.folder.api.SpecialFolderSelection
 import net.thunderbird.feature.mail.folder.api.data.FolderError
@@ -36,7 +37,7 @@ import net.thunderbird.feature.mail.folder.api.data.repository.PartialUpdatableF
 import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderQueryRepository
 import org.junit.Test
 
-@OptIn(ExperimentalUuidApi::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class DefaultSpecialFolderUpdaterTest {
     private val accountId = AccountIdFactory.create()
     private val account = createAccount(accountId)
@@ -63,12 +64,12 @@ class DefaultSpecialFolderUpdaterTest {
     @Test
     fun `updateSpecialFoldersSync should update all folders synchronously`() = runTest {
         // Arrange
-        val inboxFolder = createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX")
-        val draftsFolder = createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts")
-        val sentFolder = createRemoteFolder(id = 3, type = FolderType.SENT, serverId = "Sent")
-        val trashFolder = createRemoteFolder(id = 4, type = FolderType.TRASH, serverId = "Trash")
-        val archiveFolder = createRemoteFolder(id = 5, type = FolderType.ARCHIVE, serverId = "Archive")
-        val spamFolder = createRemoteFolder(id = 6, type = FolderType.SPAM, serverId = "Spam")
+        val inboxFolder = createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX")
+        val draftsFolder = createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts")
+        val sentFolder = createRemoteFolder(id = SENT_FOLDER_ID, type = FolderType.SENT, serverId = "Sent")
+        val trashFolder = createRemoteFolder(id = TRASH_FOLDER_ID, type = FolderType.TRASH, serverId = "Trash")
+        val archiveFolder = createRemoteFolder(id = ARCHIVE_FOLDER_ID, type = FolderType.ARCHIVE, serverId = "Archive")
+        val spamFolder = createRemoteFolder(id = SPAM_FOLDER_ID, type = FolderType.SPAM, serverId = "Spam")
 
         remoteFolderQueryRepository.remoteFolders =
             listOf(inboxFolder, draftsFolder, sentFolder, trashFolder, archiveFolder, spamFolder)
@@ -78,19 +79,19 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.inboxFolderId).isEqualTo(1L)
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(2L)
-        assertThat(updatedAccount.sentFolderId).isEqualTo(3L)
-        assertThat(updatedAccount.trashFolderId).isEqualTo(4L)
-        assertThat(updatedAccount.archiveFolderId).isEqualTo(5L)
-        assertThat(updatedAccount.spamFolderId).isEqualTo(6L)
+        assertThat(updatedAccount.inboxFolderId).isEqualTo(INBOX_FOLDER_ID)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
+        assertThat(updatedAccount.sentFolderId).isEqualTo(SENT_FOLDER_ID)
+        assertThat(updatedAccount.trashFolderId).isEqualTo(TRASH_FOLDER_ID)
+        assertThat(updatedAccount.archiveFolderId).isEqualTo(ARCHIVE_FOLDER_ID)
+        assertThat(updatedAccount.spamFolderId).isEqualTo(SPAM_FOLDER_ID)
     }
 
     @Test
     fun `updateSpecialFoldersSync should sync a newly chosen sent folder in the background`() = runTest {
         // Arrange
-        val sentFolder = createRemoteFolder(id = 3, type = FolderType.SENT, serverId = "Sent")
-        val trashFolder = createRemoteFolder(id = 4, type = FolderType.TRASH, serverId = "Trash")
+        val sentFolder = createRemoteFolder(id = SENT_FOLDER_ID, type = FolderType.SENT, serverId = "Sent")
+        val trashFolder = createRemoteFolder(id = TRASH_FOLDER_ID, type = FolderType.TRASH, serverId = "Trash")
         remoteFolderQueryRepository.remoteFolders = listOf(sentFolder, trashFolder)
 
         // Act
@@ -98,15 +99,15 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val syncEnabledByFolder = folderDetailsRepository.partialUpdates.associate { it.folderId to it.syncEnabled }
-        assertThat(syncEnabledByFolder[3L]).isEqualTo(true)
-        assertThat(syncEnabledByFolder[4L]).isNull()
+        assertThat(syncEnabledByFolder[SENT_FOLDER_ID]).isEqualTo(true)
+        assertThat(syncEnabledByFolder[TRASH_FOLDER_ID]).isNull()
     }
 
     @Test
     fun `updateSpecialFolders should update all folders asynchronously`() = runTest {
         // Arrange
-        val inboxFolder = createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX")
-        val draftsFolder = createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts")
+        val inboxFolder = createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX")
+        val draftsFolder = createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts")
         remoteFolderQueryRepository.remoteFolders = listOf(inboxFolder, draftsFolder)
 
         // Act
@@ -115,8 +116,8 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.inboxFolderId).isEqualTo(1L)
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(2L)
+        assertThat(updatedAccount.inboxFolderId).isEqualTo(INBOX_FOLDER_ID)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
     }
 
     @Test
@@ -128,7 +129,11 @@ class DefaultSpecialFolderUpdaterTest {
         )
         accountManager.updateSync(accountId) { accountWithImports }
 
-        val draftsFolder = createRemoteFolder(id = 10, type = FolderType.REGULAR, serverId = "ImportedDrafts")
+        val draftsFolder = createRemoteFolder(
+            id = IMPORTED_DRAFTS_FOLDER_ID,
+            type = FolderType.REGULAR,
+            serverId = "ImportedDrafts",
+        )
         remoteFolderQueryRepository.remoteFolders = listOf(draftsFolder)
 
         // Act
@@ -136,7 +141,7 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(10L)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(IMPORTED_DRAFTS_FOLDER_ID)
         assertThat(updatedAccount.importedDraftsFolder).isNull()
     }
 
@@ -144,13 +149,13 @@ class DefaultSpecialFolderUpdaterTest {
     fun `updateSpecialFoldersSync should fallback to automatic selection if manual folder missing`() = runTest {
         // Arrange
         val accountWithManual = account.copy(
-            draftsFolderId = 99L,
+            draftsFolderId = MISSING_DRAFTS_FOLDER_ID,
             draftsFolderSelection = SpecialFolderSelection.MANUAL,
         )
         accountManager.updateSync(accountId) { accountWithManual }
 
         // Remote folders do NOT include ID 99, but has a folder named "Drafts"
-        val draftsFolder = createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts")
+        val draftsFolder = createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts")
         remoteFolderQueryRepository.remoteFolders = listOf(draftsFolder)
 
         // Act
@@ -158,7 +163,7 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(2L)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
         assertThat(updatedAccount.draftsFolderSelection).isEqualTo(SpecialFolderSelection.AUTOMATIC)
     }
 
@@ -170,8 +175,8 @@ class DefaultSpecialFolderUpdaterTest {
         )
         accountManager.updateSync(accountId) { pop3Account }
 
-        val inboxFolder = createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX")
-        val draftsFolder = createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts")
+        val inboxFolder = createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX")
+        val draftsFolder = createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts")
         remoteFolderQueryRepository.remoteFolders = listOf(inboxFolder, draftsFolder)
 
         // Act
@@ -179,7 +184,7 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.inboxFolderId).isEqualTo(1L)
+        assertThat(updatedAccount.inboxFolderId).isEqualTo(INBOX_FOLDER_ID)
         assertThat(updatedAccount.draftsFolderId).isNull()
     }
 
@@ -187,8 +192,8 @@ class DefaultSpecialFolderUpdaterTest {
     fun `updateSpecialFoldersSync should keep account changes made while folders are queried`() = runTest {
         // Arrange
         remoteFolderQueryRepository.remoteFolders = listOf(
-            createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX"),
-            createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts"),
+            createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX"),
+            createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts"),
         )
         remoteFolderQueryRepository.onGetAll = {
             // Simulates another component saving the account, e.g. a refreshed OAuth state
@@ -201,8 +206,8 @@ class DefaultSpecialFolderUpdaterTest {
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
         assertThat(updatedAccount.oAuthState).isEqualTo("refreshed")
-        assertThat(updatedAccount.inboxFolderId).isEqualTo(1L)
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(2L)
+        assertThat(updatedAccount.inboxFolderId).isEqualTo(INBOX_FOLDER_ID)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
     }
 
     @Test
@@ -214,19 +219,19 @@ class DefaultSpecialFolderUpdaterTest {
             accountManager.onFindById = {}
             accountManager.updateSync(accountId) {
                 it.copy(
-                    draftsFolderId = 20L,
+                    draftsFolderId = CHOSEN_DRAFTS_FOLDER_ID,
                     draftsFolderSelection = SpecialFolderSelection.MANUAL,
                 )
             }
         }
 
         // Act
-        subject.setSpecialFolder(FolderType.ARCHIVE, 10L, SpecialFolderSelection.MANUAL)
+        subject.setSpecialFolder(FolderType.ARCHIVE, CHOSEN_ARCHIVE_FOLDER_ID, SpecialFolderSelection.MANUAL)
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.archiveFolderId).isEqualTo(10L)
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(20L)
+        assertThat(updatedAccount.archiveFolderId).isEqualTo(CHOSEN_ARCHIVE_FOLDER_ID)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(CHOSEN_DRAFTS_FOLDER_ID)
         assertThat(updatedAccount.draftsFolderSelection).isEqualTo(SpecialFolderSelection.MANUAL)
     }
 
@@ -234,15 +239,15 @@ class DefaultSpecialFolderUpdaterTest {
     fun `updateSpecialFoldersSync should keep a special folder chosen while folders are queried`() = runTest {
         // Arrange
         remoteFolderQueryRepository.remoteFolders = listOf(
-            createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX"),
-            createRemoteFolder(id = 2, type = FolderType.DRAFTS, serverId = "Drafts"),
-            createRemoteFolder(id = 5, type = FolderType.REGULAR, serverId = "MyArchive"),
+            createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX"),
+            createRemoteFolder(id = DRAFTS_FOLDER_ID, type = FolderType.DRAFTS, serverId = "Drafts"),
+            createRemoteFolder(id = ARCHIVE_FOLDER_ID, type = FolderType.REGULAR, serverId = "MyArchive"),
         )
         remoteFolderQueryRepository.onGetAll = {
             // Simulates the user choosing an archive folder while the special folders are being updated
             accountManager.updateSync(accountId) {
                 it.copy(
-                    archiveFolderId = 5L,
+                    archiveFolderId = ARCHIVE_FOLDER_ID,
                     archiveFolderSelection = SpecialFolderSelection.MANUAL,
                 )
             }
@@ -253,19 +258,19 @@ class DefaultSpecialFolderUpdaterTest {
 
         // Assert
         val updatedAccount = accountManager.findById(accountId)!!
-        assertThat(updatedAccount.archiveFolderId).isEqualTo(5L)
+        assertThat(updatedAccount.archiveFolderId).isEqualTo(ARCHIVE_FOLDER_ID)
         assertThat(updatedAccount.archiveFolderSelection).isEqualTo(SpecialFolderSelection.MANUAL)
-        assertThat(updatedAccount.draftsFolderId).isEqualTo(2L)
+        assertThat(updatedAccount.draftsFolderId).isEqualTo(DRAFTS_FOLDER_ID)
     }
 
     @Test
     fun `updateSpecialFoldersSync should show and sync a new inbox without touching the unified inbox setting`() =
         runTest {
             // Arrange
-            accountManager.updateSync(accountId) { it.copy(inboxFolderId = 7L) }
+            accountManager.updateSync(accountId) { it.copy(inboxFolderId = OLD_INBOX_FOLDER_ID) }
             remoteFolderQueryRepository.remoteFolders = listOf(
-                createRemoteFolder(id = 7, type = FolderType.REGULAR, serverId = "OldInbox"),
-                createRemoteFolder(id = 1, type = FolderType.INBOX, serverId = "INBOX"),
+                createRemoteFolder(id = OLD_INBOX_FOLDER_ID, type = FolderType.REGULAR, serverId = "OldInbox"),
+                createRemoteFolder(id = INBOX_FOLDER_ID, type = FolderType.INBOX, serverId = "INBOX"),
             )
 
             // Act
@@ -274,7 +279,7 @@ class DefaultSpecialFolderUpdaterTest {
             // Assert
             assertThat(folderDetailsRepository.partialUpdates).containsExactly(
                 PartialUpdatableFolderDetails(
-                    folderId = 1L,
+                    folderId = INBOX_FOLDER_ID,
                     visible = true,
                     syncEnabled = true,
                     notificationsEnabled = true,
@@ -326,7 +331,7 @@ class DefaultSpecialFolderUpdaterTest {
         )
     }
 
-    private fun createRemoteFolder(id: Long, type: FolderType, serverId: String): RemoteFolder {
+    private fun createRemoteFolder(id: FolderId, type: FolderType, serverId: String): RemoteFolder {
         return RemoteFolder(id, serverId, "Folder $serverId", type)
     }
 
@@ -343,7 +348,7 @@ class DefaultSpecialFolderUpdaterTest {
     private class FakeFolderDetailsRepository : FolderDetailsRepository {
         val partialUpdates = mutableListOf<PartialUpdatableFolderDetails>()
 
-        override suspend fun findById(accountId: AccountId, folderId: Long): Outcome<FolderDetails?, FolderError> =
+        override suspend fun findById(accountId: AccountId, folderId: FolderId): Outcome<FolderDetails?, FolderError> =
             Outcome.success(null)
 
         override suspend fun update(accountId: AccountId, folderDetails: FolderDetails): Outcome<Unit, FolderError> =
@@ -364,5 +369,19 @@ class DefaultSpecialFolderUpdaterTest {
         var onFindById: () -> Unit = {}
 
         override fun findById(accountId: AccountId): LegacyAccount? = super.findById(accountId).also { onFindById() }
+    }
+
+    private companion object {
+        val INBOX_FOLDER_ID = FolderIdFactory.create()
+        val DRAFTS_FOLDER_ID = FolderIdFactory.create()
+        val SENT_FOLDER_ID = FolderIdFactory.create()
+        val TRASH_FOLDER_ID = FolderIdFactory.create()
+        val ARCHIVE_FOLDER_ID = FolderIdFactory.create()
+        val SPAM_FOLDER_ID = FolderIdFactory.create()
+        val OLD_INBOX_FOLDER_ID = FolderIdFactory.create()
+        val IMPORTED_DRAFTS_FOLDER_ID = FolderIdFactory.create()
+        val MISSING_DRAFTS_FOLDER_ID = FolderIdFactory.create()
+        val CHOSEN_ARCHIVE_FOLDER_ID = FolderIdFactory.create()
+        val CHOSEN_DRAFTS_FOLDER_ID = FolderIdFactory.create()
     }
 }

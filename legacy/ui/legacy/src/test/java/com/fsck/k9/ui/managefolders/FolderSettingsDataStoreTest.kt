@@ -6,6 +6,7 @@ import com.fsck.k9.preferences.CategoryGrouping
 import com.fsck.k9.preferences.CategoryGroupingStore
 import kotlin.test.Test
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.api.Folder
 import net.thunderbird.feature.mail.folder.api.FolderDetails
 import net.thunderbird.feature.mail.folder.FolderType
@@ -50,7 +51,12 @@ class FolderSettingsDataStoreTest {
 
     private fun dataStoreFor(serverId: String?): FolderSettingsDataStore {
         val folder = FolderDetails(
-            folder = Folder(id = 1, name = "Folder", type = FolderType.REGULAR, isLocalOnly = serverId == null),
+            folder = Folder(
+                id = FolderIdFactory.create(),
+                name = "Folder",
+                type = FolderType.REGULAR,
+                isLocalOnly = serverId == null,
+            ),
             isInTopGroup = false,
             isSyncEnabled = true,
             isVisible = true,

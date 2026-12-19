@@ -3,6 +3,7 @@ package com.fsck.k9.preferences
 import app.k9mail.legacy.mailstore.RemoteFolderDetails
 import net.thunderbird.components.core.outcome.fold
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderDetailsRepository
 
 class FolderSettingsProvider(
@@ -46,6 +47,8 @@ class FolderSettingsProvider(
     }
 
     private fun RemoteFolderDetails.toFolderSettings(accountUuid: String): FolderSettings {
+        // Pins keep the folder's legacy number.
+        val legacyFolderId = LegacyFolderIdFactory.toLegacyId(folder.id)
         return FolderSettings(
             folder.serverId,
             isInTopGroup,
@@ -53,8 +56,8 @@ class FolderSettingsProvider(
             isVisible,
             isNotificationsEnabled,
             isPushEnabled,
-            isPinnedForFiling = folderPinSettings?.isPinnedForFiling(accountUuid, folder.id) == true,
-            isPinnedToDrawer = folderPinSettings?.isPinnedToDrawer(accountUuid, folder.id) == true,
+            isPinnedForFiling = folderPinSettings?.isPinnedForFiling(accountUuid, legacyFolderId) == true,
+            isPinnedToDrawer = folderPinSettings?.isPinnedToDrawer(accountUuid, legacyFolderId) == true,
             categoryGrouping = categoryGroupingStore?.getFolderGrouping(accountUuid, folder.serverId)
                 ?: CategoryGrouping.DEFAULT,
         )

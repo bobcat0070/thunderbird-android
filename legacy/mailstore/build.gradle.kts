@@ -15,6 +15,7 @@ dependencies {
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.folder.api)
     api(projects.feature.mail.message.classification.api)
+    implementation(projects.feature.mail.message.api)
     implementation(projects.feature.search.implLegacy)
 
     implementation(projects.mail.common)

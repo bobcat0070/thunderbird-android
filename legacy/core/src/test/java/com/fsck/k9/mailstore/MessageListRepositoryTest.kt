@@ -15,6 +15,10 @@ import com.fsck.k9.mail.Address
 import java.util.UUID
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.MessageId
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -30,11 +34,11 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import com.fsck.k9.mail.MessageImportance
 
-private const val MESSAGE_ID = 1L
-private const val MESSAGE_ID_2 = 2L
-private const val MESSAGE_ID_3 = 3L
-private const val FOLDER_ID = 20L
-private const val FOLDER_ID_2 = 21L
+private val MESSAGE_ID = MessageIdFactory.create()
+private val MESSAGE_ID_2 = MessageIdFactory.create()
+private val MESSAGE_ID_3 = MessageIdFactory.create()
+private val FOLDER_ID = FolderIdFactory.create()
+private val FOLDER_ID_2 = FolderIdFactory.create()
 private const val THREAD_ROOT = 30L
 private const val THREAD_ROOT_2 = 31L
 
@@ -448,15 +452,15 @@ class MessageListRepositoryTest {
     }
 
     @Suppress("SameParameterValue")
-    private fun hideMessage(messageId: Long, folderId: Long) {
+    private fun hideMessage(messageId: MessageId, folderId: FolderId) {
         val cache = MessageListCache.getCache(accountId)
 
         val localFolder = mock<LocalFolder> {
-            on { databaseId } doReturn folderId
+            on { this.folderId } doReturn folderId
         }
 
         val localMessage = mock<LocalMessage> {
-            on { databaseId } doReturn messageId
+            on { id } doReturn messageId
             on { folder } doReturn localFolder
         }
 
@@ -465,8 +469,8 @@ class MessageListRepositoryTest {
 }
 
 private data class MessageData(
-    val messageId: Long,
-    val folderId: Long,
+    val messageId: MessageId,
+    val folderId: FolderId,
     val threadRoot: Long,
     val isRead: Boolean = false,
     val isStarred: Boolean = false,

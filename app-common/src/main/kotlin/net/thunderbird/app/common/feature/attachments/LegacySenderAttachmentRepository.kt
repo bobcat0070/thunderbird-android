@@ -23,6 +23,7 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.app.common.feature.newsletter.NAME_SEPARATOR
 import net.thunderbird.app.common.feature.newsletter.SENDER_ADDRESS_CONDITION
 import net.thunderbird.components.core.logging.Logger
@@ -35,6 +36,7 @@ import net.thunderbird.feature.attachments.OpenOutcome
 import net.thunderbird.feature.attachments.SenderAttachmentRepository
 import net.thunderbird.feature.attachments.SenderAttachments
 import net.thunderbird.feature.attachments.StoredAttachment
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.search.legacy.UnifiedFolderKind
 
 private const val TAG = "SenderAttachments"
@@ -228,7 +230,7 @@ internal class LegacySenderAttachmentRepository(
         val excludedIds = EXCLUDED_FOLDERS.mapNotNull { account.specialFolderId(it) }
         if (excludedIds.isNotEmpty()) {
             selection.append(" AND messages.folder_id NOT IN (${excludedIds.joinToString(",") { "?" }})")
-            arguments += excludedIds.map { it.toString() }
+            arguments += excludedIds.map { it.toFolderIdSelectionArg() }
         }
 
         return selection.toString() to arguments.toTypedArray()
@@ -265,14 +267,14 @@ internal class LegacySenderAttachmentRepository(
                 message,
                 part,
                 object : SimpleMessagingListener() {
-                    override fun loadAttachmentFinished(accountId: AccountId?, message: Message?, part: Part?) {
+                    override fun loadAttachmentFinished(accountId: AccountId, message: Message, part: Part) {
                         if (continuation.isActive) continuation.resume(true)
                     }
 
                     override fun loadAttachmentFailed(
-                        accountId: AccountId?,
-                        message: Message?,
-                        part: Part?,
+                        accountId: AccountId,
+                        message: Message,
+                        part: Part,
                         reason: String?,
                     ) {
                         if (continuation.isActive) continuation.resume(false)
@@ -289,15 +291,15 @@ internal class LegacySenderAttachmentRepository(
                 reference.folderId,
                 reference.uid,
                 object : SimpleMessagingListener() {
-                    override fun loadMessageRemoteFinished(accountId: AccountId?, folderId: Long, uid: String?) {
+                    override fun loadMessageRemoteFinished(accountId: AccountId, folderId: FolderId, uid: String) {
                         if (continuation.isActive) continuation.resume(true)
                     }
 
                     override fun loadMessageRemoteFailed(
-                        accountId: AccountId?,
-                        folderId: Long,
-                        uid: String?,
-                        t: Throwable?,
+                        accountId: AccountId,
+                        folderId: FolderId,
+                        uid: String,
+                        t: Throwable,
                     ) {
                         if (continuation.isActive) continuation.resume(false)
                     }

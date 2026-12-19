@@ -9,7 +9,6 @@ import com.fsck.k9.mailstore.SpecialLocalFoldersCreator
 import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.AccountDefaultsProvider.Companion.UNASSIGNED_ACCOUNT_NUMBER
 import net.thunderbird.core.android.account.DeletePolicy
@@ -22,16 +21,21 @@ import net.thunderbird.core.android.account.MessageFormat
 import net.thunderbird.core.android.account.QuoteStyle
 import net.thunderbird.core.android.account.ShowPictures
 import net.thunderbird.core.android.account.SortType
+import net.thunderbird.core.architecture.model.LegacyEntityIdFactory
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.storage.StorageEditor
 import net.thunderbird.core.preference.storage.StorageProvider
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.AvatarImageRepository
+import net.thunderbird.feature.account.storage.legacy.LegacyAccountFolderSettingsStorageHandler.Companion.KEY_UNIFIED_FOLDERS_INCLUDED
+import net.thunderbird.feature.account.storage.legacy.LegacyAccountFolderSettingsStorageHandler.Companion.UNIFIED_FOLDER_ROLE_KEYS
 import net.thunderbird.feature.account.storage.legacy.serializer.ServerSettingsDtoSerializer
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
+import net.thunderbird.feature.mail.folder.AccountFolderSettings
+import net.thunderbird.feature.mail.folder.UnifiedFolderSettings
 import net.thunderbird.feature.mail.folder.api.SpecialFolderSelection
 import net.thunderbird.feature.notification.NotificationLight
 import net.thunderbird.feature.notification.NotificationSettings
@@ -214,6 +218,12 @@ internal class AccountSettingsWriter(
             isMarkMessageAsReadOnDelete = bool("markMessageAsReadOnDelete"),
             isAlwaysShowCcBcc = bool("alwaysShowCcBcc"),
             folderPathDelimiter = string("folderPathDelimiter") ?: "/",
+            folderSettings = AccountFolderSettings(
+                unified = UnifiedFolderSettings(
+                    isAccountIncluded = bool(KEY_UNIFIED_FOLDERS_INCLUDED),
+                    excludedRoles = UNIFIED_FOLDER_ROLE_KEYS.filterValues { key -> !bool(key) }.keys,
+                ),
+            ),
         )
     }
 
@@ -226,13 +236,22 @@ internal class AccountSettingsWriter(
         check(editor.commit()) { "Failed to save pending folder settings" }
     }
 
+    /**
+     * Returns [accountId], or a new account ID if an account with that ID exists or its legacy account key is not
+     * usable because it is reserved or collides with the key of an existing account.
+     *
+     * The key check can be removed once the legacy database is replaced, see
+     * [LegacyEntityIdFactory.isUsableAccountId].
+     */
     private fun getUniqueAccountId(accountId: AccountId): AccountId {
-        val existingAccount = accountManager.findById(accountId)
-        return if (existingAccount != null) {
-            AccountIdFactory.create()
-        } else {
-            accountId
+        val existingAccountUuids = accountManager.findAll().map { it.id.value }
+        var uniqueAccountId = accountId
+        while (accountManager.findById(uniqueAccountId) != null ||
+            !LegacyEntityIdFactory.isUsableAccountId(uniqueAccountId.value, existingAccountUuids)
+        ) {
+            uniqueAccountId = AccountIdFactory.create()
         }
+        return uniqueAccountId
     }
 
     private fun getUniqueAccountName(accountName: String): String {

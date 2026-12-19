@@ -18,6 +18,9 @@ import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.search.legacy.UnifiedFolderKind
 
 private const val TAG = "StoredMail"
@@ -59,8 +62,22 @@ internal fun messageReferenceOf(key: String): MessageReference? {
     val (account, folder, uid) = key.split(KEY_SEPARATOR, limit = KEY_PARTS).takeIf { it.size == KEY_PARTS }
         ?: return null
     val accountId = runCatching { AccountIdFactory.of(account) }.getOrNull()
-    val folderId = folder.toLongOrNull()
+    val folderId = accountId?.let { folderIdOf(it, folder) }
     return if (accountId != null && folderId != null) MessageReference(accountId, folderId, uid) else null
+}
+
+/**
+ * Keys made before folders had IDs of their own name the folder by its legacy number, which is only unique within the
+ * account.
+ */
+private fun folderIdOf(accountId: AccountId, folder: String): FolderId? {
+    val legacyFolderId = folder.toLongOrNull()
+    return if (legacyFolderId != null) {
+        legacyFolderId.takeIf(LegacyFolderIdFactory::isValidLegacyId)
+            ?.let { LegacyFolderIdFactory.of(accountId.value, it) }
+    } else {
+        runCatching { FolderIdFactory.of(folder) }.getOrNull()
+    }
 }
 
 /**
@@ -85,7 +102,7 @@ internal fun storedMailHeaders(
 
         messageStoreManager.getMessageStore(account.id).getMessages(
             selection = "messages.date >= ? AND $condition$folderCondition",
-            selectionArgs = (listOf(since.toString()) + conditionArgs + skippedIds.map { it.toString() })
+            selectionArgs = (listOf(since.toString()) + conditionArgs + skippedIds.map { it.toFolderIdSelectionArg() })
                 .toTypedArray(),
             sortOrder = "messages.date DESC",
             messageMapper = { message ->
@@ -136,11 +153,11 @@ internal suspend fun downloadStoredMessage(
         reference.folderId,
         reference.uid,
         object : SimpleMessagingListener() {
-            override fun loadMessageRemoteFinished(accountId: AccountId?, folderId: Long, uid: String?) {
+            override fun loadMessageRemoteFinished(accountId: AccountId, folderId: FolderId, uid: String) {
                 if (continuation.isActive) continuation.resume(true)
             }
 
-            override fun loadMessageRemoteFailed(accountId: AccountId?, folderId: Long, uid: String?, t: Throwable?) {
+            override fun loadMessageRemoteFailed(accountId: AccountId, folderId: FolderId, uid: String, t: Throwable) {
                 if (continuation.isActive) continuation.resume(false)
             }
         },

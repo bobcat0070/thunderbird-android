@@ -32,9 +32,11 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayF
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayTreeFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.PinnedDisplayFolder
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.PlaceholderDisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.ui.common.AnimatedExpandIcon
 
+@Suppress("LongMethod")
 @Composable
 internal fun FolderListItem(
     displayFolder: DisplayFolder,
@@ -67,7 +69,11 @@ internal fun FolderListItem(
             label = {
                 NavigationDrawerLabel(
                     label = mapFolderName(displayFolder, folderNameFormatter, parentPrefix),
-                    expandableState = if (treeFolder !== null && treeFolder.children.isNotEmpty()) isExpanded else null,
+                    expandableState = if (treeFolder !== null && treeFolder.children.isNotEmpty()) {
+                        isExpanded
+                    } else {
+                        null
+                    },
                     badge = {
                         FolderListItemBadge(
                             unreadCount = unreadCount,
@@ -80,7 +86,7 @@ internal fun FolderListItem(
             selected = selectedFolderId == displayFolder.folderId,
             onClick = {
                 when (displayFolder) {
-                    is MailDisplayFolder if displayFolder.isPlaceholder -> isExpanded.value = !isExpanded.value
+                    is PlaceholderDisplayFolder -> isExpanded.value = !isExpanded.value
                     else -> onClick(displayFolder)
                 }
             },
@@ -105,7 +111,11 @@ internal fun FolderListItem(
                     .fillMaxWidth()
                     .padding(start = BoltTheme.spacings.double * indentationLevel),
                 treeFolder = child,
-                parentPrefix = if (displayParent is MailDisplayFolder) displayParent.folder.name else null,
+                parentPrefix = when (displayParent) {
+                    is MailDisplayFolder -> displayParent.folder.name
+                    is PlaceholderDisplayFolder -> displayParent.path
+                    else -> null
+                },
                 indentationLevel = indentationLevel + 1,
             )
         }
@@ -163,6 +173,9 @@ private fun mapFolderName(
                 .displayName(displayFolder.folder)
                 .removePrefix("$parentPrefix${displayFolder.pathDelimiter}")
 
+        is PlaceholderDisplayFolder ->
+            displayFolder.path.removePrefix("$parentPrefix${displayFolder.pathDelimiter}")
+
         is UnifiedDisplayFolder -> mapUnifiedFolderName(displayFolder)
 
         // The whole path, not the last segment: listed flat, "2026" alone would not say which folder it is.
@@ -193,6 +206,7 @@ private fun mapUnifiedFolderName(folder: UnifiedDisplayFolder): String {
 private fun mapFolderIcon(folder: DisplayFolder): ImageVector {
     return when (folder) {
         is MailDisplayFolder -> mapDisplayAccountFolderIcon(folder)
+        is PlaceholderDisplayFolder -> Icons.Outlined.Folder
         is UnifiedDisplayFolder -> mapDisplayUnifiedFolderIcon(folder)
         is PinnedDisplayFolder -> mapFolderTypeIcon(folder.folder.type)
         else -> throw IllegalArgumentException("Unknown display folder type: $folder")
@@ -200,7 +214,7 @@ private fun mapFolderIcon(folder: DisplayFolder): ImageVector {
 }
 
 private fun mapDisplayAccountFolderIcon(folder: MailDisplayFolder): ImageVector {
-    if (folder.folder.type == FolderType.REGULAR && folder.isInTopGroup && !folder.isPlaceholder) {
+    if (folder.folder.type == FolderType.REGULAR && folder.isInTopGroup) {
         return Icons.Outlined.FavoriteFolder
     }
 

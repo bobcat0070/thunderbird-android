@@ -5,6 +5,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import net.thunderbird.feature.mail.message.MessageId
 
 private const val MILLIS_PER_SECOND = 1000L
 
@@ -29,7 +30,7 @@ class UndoSendHold @JvmOverloads constructor(
     /**
      * A message being held, and when it will be let go.
      */
-    data class HeldMessage(val accountUuid: String, val messageId: Long, val releaseAtMillis: Long)
+    data class HeldMessage(val accountUuid: String, val messageId: MessageId, val releaseAtMillis: Long)
 
     private val lock = Any()
     private val held = MutableStateFlow<List<HeldMessage>>(emptyList())
@@ -46,7 +47,7 @@ class UndoSendHold @JvmOverloads constructor(
      *   should be sent.
      * @return whether it is being held; `false` means undo send is off and the message should go now.
      */
-    fun hold(accountUuid: String, messageId: Long, onRelease: Runnable): Boolean {
+    fun hold(accountUuid: String, messageId: MessageId, onRelease: Runnable): Boolean {
         val delayMillis = delaySeconds().coerceAtLeast(0) * MILLIS_PER_SECOND
         if (delayMillis == 0L) return false
 
@@ -60,7 +61,7 @@ class UndoSendHold @JvmOverloads constructor(
         return true
     }
 
-    fun isHeld(accountUuid: String, messageId: Long): Boolean {
+    fun isHeld(accountUuid: String, messageId: MessageId): Boolean {
         return held.value.any { it.accountUuid == accountUuid && it.messageId == messageId }
     }
 
@@ -69,9 +70,9 @@ class UndoSendHold @JvmOverloads constructor(
      *
      * @return whether it was still held, and so will not be sent; `false` when it has already been released.
      */
-    fun cancel(accountUuid: String, messageId: Long): Boolean = remove(accountUuid, messageId)
+    fun cancel(accountUuid: String, messageId: MessageId): Boolean = remove(accountUuid, messageId)
 
-    private fun remove(accountUuid: String, messageId: Long): Boolean {
+    private fun remove(accountUuid: String, messageId: MessageId): Boolean {
         synchronized(lock) {
             val current = held.value
             val remaining = current.filterNot { it.accountUuid == accountUuid && it.messageId == messageId }

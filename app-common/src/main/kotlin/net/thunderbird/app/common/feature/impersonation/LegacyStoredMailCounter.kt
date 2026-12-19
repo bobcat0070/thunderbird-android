@@ -2,6 +2,7 @@ package net.thunderbird.app.common.feature.impersonation
 
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import com.fsck.k9.search.specialFolderId
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.app.common.feature.newsletter.NAME_SEPARATOR
 import net.thunderbird.app.common.feature.newsletter.SENDER_ADDRESS_CONDITION
 import net.thunderbird.core.android.account.LegacyAccountManager
@@ -31,7 +32,7 @@ internal class LegacyStoredMailCounter(
             } else {
                 "$SENDER_ADDRESS_CONDITION AND messages.folder_id != ?"
             }
-            val selectionArgs = listOfNotNull(senderArgument, spamFolderId?.toString()).toTypedArray()
+            val selectionArgs = listOfNotNull(senderArgument, spamFolderId?.toFolderIdSelectionArg()).toTypedArray()
 
             count += messageStoreManager.getMessageStore(account.id).getMessages(
                 selection = selection,

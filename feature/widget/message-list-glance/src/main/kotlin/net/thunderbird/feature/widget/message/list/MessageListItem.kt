@@ -5,6 +5,7 @@ import androidx.annotation.DrawableRes
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.mail.Address
+import net.thunderbird.feature.mail.message.MessageId
 
 internal data class MessageListItem(
     val displayName: String,
@@ -30,7 +31,7 @@ internal data class MessageListItem(
     val sortMessageDate: Long,
     val sortInternalDate: Long,
     val sortIsStarred: Boolean,
-    val sortDatabaseId: Long,
+    val sortMessageId: MessageId,
 
     /**
      * The sender's picture, for the rows near the top that get one.

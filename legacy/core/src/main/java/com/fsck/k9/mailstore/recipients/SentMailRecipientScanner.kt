@@ -4,6 +4,9 @@ import app.k9mail.legacy.mailstore.MessageListRepository
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 
 private const val TAG = "SentMailRecipientScanner"
 
@@ -94,7 +97,7 @@ class SentMailRecipientScanner(
      * to be in the store when the app was last opened. Stored rows only ever gain higher ids, so the highest id
      * seen is a watermark that survives restarts.
      */
-    private fun scanAccount(accountId: AccountId, folderId: Long): Int {
+    private fun scanAccount(accountId: AccountId, folderId: FolderId): Int {
         val accountUuid = accountId.toString()
         val lastScannedId = index.syncState(accountUuid, SCAN_WATERMARK_KEY)?.toLongOrNull() ?: 0L
 
@@ -102,11 +105,11 @@ class SentMailRecipientScanner(
             accountId = accountId,
             // Qualified: the message list query joins tables that have an id column of their own.
             selection = "messages.folder_id = ? AND messages.id > ?",
-            selectionArgs = arrayOf(folderId.toString(), lastScannedId.toString()),
+            selectionArgs = arrayOf(LegacyFolderIdFactory.toLegacyId(folderId).toString(), lastScannedId.toString()),
             sortOrder = "id ASC",
             messageMapper = { message ->
                 SentMessage(
-                    id = message.id,
+                    id = LegacyMessageIdFactory.toLegacyId(message.id),
                     date = message.messageDate,
                     // An address named twice in one message is one message to that address, not two.
                     recipients = (message.toAddresses + message.ccAddresses)

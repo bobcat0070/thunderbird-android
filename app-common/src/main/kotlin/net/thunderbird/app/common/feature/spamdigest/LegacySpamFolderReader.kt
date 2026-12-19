@@ -9,8 +9,10 @@ import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.thunderbird.app.common.account.getByUuid
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.spamdigest.SpamFolderContents
 import net.thunderbird.feature.spamdigest.SpamFolderReader
 
@@ -37,7 +39,7 @@ internal class LegacySpamFolderReader(
             val storedMessages = messageStore.getMessages(
                 selection = "messages.folder_id = ? AND messages.internal_date >= ? AND messages.internal_date < ?",
                 selectionArgs = arrayOf(
-                    folderId.toString(),
+                    folderId.toFolderIdSelectionArg(),
                     from.toEpochMilliseconds().toString(),
                     until.toEpochMilliseconds().toString(),
                 ),
@@ -74,7 +76,7 @@ internal class LegacySpamFolderReader(
      * @return whether the sync got through, judged by the folder's last-checked time moving on: a failed sync
      *   leaves it as it was.
      */
-    private fun refresh(account: LegacyAccount, folderId: Long, messageStore: MessageStore): Boolean {
+    private fun refresh(account: LegacyAccount, folderId: FolderId, messageStore: MessageStore): Boolean {
         val folderServerId = messageStore.getFolderServerId(folderId) ?: return false
         val lastCheckedBefore = messageStore.getFolder(folderId) { it.lastChecked }
 
@@ -84,7 +86,7 @@ internal class LegacySpamFolderReader(
         return lastCheckedAfter != null && lastCheckedAfter != lastCheckedBefore
     }
 
-    private fun authenticationResults(messageStore: MessageStore, folderId: Long, serverId: String): List<String> {
+    private fun authenticationResults(messageStore: MessageStore, folderId: FolderId, serverId: String): List<String> {
         val headerName = authenticationResultsHeaderName()
 
         return messageStore.getHeaders(folderId, serverId, setOf(headerName))

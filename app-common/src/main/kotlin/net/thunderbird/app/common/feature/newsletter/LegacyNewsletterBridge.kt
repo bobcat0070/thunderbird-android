@@ -17,6 +17,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
@@ -66,7 +67,7 @@ private fun MessageStoreManager.messagesOutside(
 
         getMessageStore(account.id).getMessages(
             selection = condition + folderCondition,
-            selectionArgs = (conditionArgs + excludedIds.map { it.toString() }).toTypedArray(),
+            selectionArgs = (conditionArgs + excludedIds.map { it.toFolderIdSelectionArg() }).toTypedArray(),
             sortOrder = "messages.date DESC",
             messageMapper = { message ->
                 message.fromAddresses.firstOrNull()?.takeIf { !it.address.isNullOrBlank() }?.let { from ->

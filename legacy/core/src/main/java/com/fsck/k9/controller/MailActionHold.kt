@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import net.thunderbird.feature.mail.folder.FolderId
 
 /**
  * How long a delete or move waits for "Undo".
@@ -51,7 +52,7 @@ class MailActionHold @JvmOverloads constructor(
         /**
          * @param folderId the folder the mail is going to, in the account of the messages.
          */
-        data class Move(val folderId: Long) : Kind
+        data class Move(val folderId: FolderId) : Kind
     }
 
     /**

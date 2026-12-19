@@ -9,6 +9,8 @@ import com.fsck.k9.ui.settings.account.PinnedFolderStore
 import kotlinx.coroutines.runBlocking
 import net.thunderbird.components.core.outcome.fold
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.RemoteFolder
 import net.thunderbird.feature.mail.folder.api.data.repository.RemoteFolderQueryRepository
 
@@ -58,10 +60,10 @@ internal class PinnedFolderMenu(
     fun addTo(
         menu: Menu,
         accountId: AccountId,
-        currentFolderId: Long?,
+        currentFolderId: FolderId?,
         title: (String) -> String,
         alwaysShown: Int = PINNED_FOLDERS_ALWAYS_SHOWN,
-        onFolderChosen: (Long) -> Unit,
+        onFolderChosen: (FolderId) -> Unit,
     ) {
         removeFrom(menu)
 
@@ -101,7 +103,9 @@ internal class PinnedFolderMenu(
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private fun pinnedFolders(accountId: AccountId): List<RemoteFolder> {
+        // Pins keep each folder's legacy number, which is only unique within its account.
         val pinnedIds = pinnedFolderStore.pinnedFolderIds(accountId.toString())
+            .map { LegacyFolderIdFactory.of(accountId.value, it) }
         if (pinnedIds.isEmpty()) return emptyList()
 
         // Blocking, as the read it replaces was: the menu is built synchronously, and this is one indexed query

@@ -13,6 +13,8 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import org.junit.After
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,7 +35,9 @@ class MigrationTo94Test {
         val inboxId = database.createFolder(name = "Inbox", syncEnabled = true)
         val sentId = database.createFolder(name = "Sent", syncEnabled = false)
         database.createFolder(name = "Archive", syncEnabled = false)
-        migrationsHelper.updateAccount { it.copy(inboxFolderId = inboxId, sentFolderId = sentId) }
+        migrationsHelper.updateAccount {
+            it.copy(inboxFolderId = it.folderIdOf(inboxId), sentFolderId = it.folderIdOf(sentId))
+        }
 
         migration.enableSentFolderSync()
 
@@ -116,3 +120,6 @@ class MigrationTo94Test {
         }
     }
 }
+
+private fun LegacyAccount.folderIdOf(legacyFolderId: Long): FolderId =
+    LegacyFolderIdFactory.of(id.value, legacyFolderId)

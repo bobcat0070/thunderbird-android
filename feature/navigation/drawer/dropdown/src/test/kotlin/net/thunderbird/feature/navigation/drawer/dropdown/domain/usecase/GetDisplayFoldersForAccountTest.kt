@@ -26,6 +26,7 @@ import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
 import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.PinnedFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
@@ -145,7 +146,7 @@ internal class GetDisplayFoldersForAccountTest {
         val result = testSubject(UnifiedAccountId).first()
 
         assertThat(result.drop(FolderRole.entries.size).map { (it as PinnedDisplayFolder).folder.id })
-            .containsExactly(2L, 1L)
+            .containsExactly(FOLDER_2_ID, FOLDER_1_ID)
     }
 
     @Test
@@ -213,7 +214,11 @@ internal class GetDisplayFoldersForAccountTest {
             assertThat(awaitItem().filterIsInstance<PinnedDisplayFolder>()).isEmpty()
 
             pinned.pin(PinnedFolder(ACCOUNT_UUID_1, 1))
-            assertThat(awaitItem().filterIsInstance<PinnedDisplayFolder>().map { it.folder.id }).containsExactly(1L)
+            assertThat(
+                awaitItem().filterIsInstance<PinnedDisplayFolder>().map {
+                    it.folder.id
+                },
+            ).containsExactly(FOLDER_1_ID)
 
             pinned.unpin(PinnedFolder(ACCOUNT_UUID_1, 1))
             assertThat(awaitItem().filterIsInstance<PinnedDisplayFolder>()).isEmpty()
@@ -301,9 +306,14 @@ internal class GetDisplayFoldersForAccountTest {
         const val ACCOUNT_UUID_1 = "11111111-1111-4111-8111-111111111111"
         const val ACCOUNT_UUID_2 = "22222222-2222-4222-8222-222222222222"
 
+        // Folders of the first account, as the database names them: pins name a folder by its legacy number.
+        val FOLDER_1_ID = LegacyFolderIdFactory.of(AccountIdFactory.of(ACCOUNT_UUID_1).value, 1L)
+        val FOLDER_2_ID = LegacyFolderIdFactory.of(AccountIdFactory.of(ACCOUNT_UUID_1).value, 2L)
+        val FOLDER_3_ID = LegacyFolderIdFactory.of(AccountIdFactory.of(ACCOUNT_UUID_1).value, 3L)
+
         val LEGACY_DISPLAY_FOLDERS = listOf(
             LegacyDisplayFolder(
-                folder = FakeData.FOLDER,
+                folder = FakeData.FOLDER.copy(id = FOLDER_1_ID),
                 isInTopGroup = false,
                 unreadMessageCount = 0,
                 starredMessageCount = 0,
@@ -311,7 +321,7 @@ internal class GetDisplayFoldersForAccountTest {
             ),
             LegacyDisplayFolder(
                 folder = FakeData.FOLDER.copy(
-                    id = 2,
+                    id = FOLDER_2_ID,
                     name = "Folder 2",
                 ),
                 isInTopGroup = false,
@@ -323,7 +333,7 @@ internal class GetDisplayFoldersForAccountTest {
 
         val LEGACY_DISPLAY_FOLDERS_2 = LEGACY_DISPLAY_FOLDERS + LegacyDisplayFolder(
             folder = FakeData.FOLDER.copy(
-                id = 3,
+                id = FOLDER_3_ID,
                 name = "Folder 3",
             ),
             isInTopGroup = false,
@@ -335,7 +345,7 @@ internal class GetDisplayFoldersForAccountTest {
         val DISPLAY_ACCOUNT_FOLDERS = listOf<DisplayFolder>(
             MailDisplayFolder(
                 accountId = ACCOUNT_ID,
-                folder = FakeData.FOLDER,
+                folder = FakeData.FOLDER.copy(id = FOLDER_1_ID),
                 isInTopGroup = false,
                 unreadMessageCount = 0,
                 starredMessageCount = 0,
@@ -344,7 +354,7 @@ internal class GetDisplayFoldersForAccountTest {
             MailDisplayFolder(
                 accountId = ACCOUNT_ID,
                 folder = FakeData.FOLDER.copy(
-                    id = 2,
+                    id = FOLDER_2_ID,
                     name = "Folder 2",
                 ),
                 isInTopGroup = false,
@@ -357,7 +367,7 @@ internal class GetDisplayFoldersForAccountTest {
         val DISPLAY_ACCOUNT_FOLDERS_2 = DISPLAY_ACCOUNT_FOLDERS + MailDisplayFolder(
             accountId = ACCOUNT_ID,
             folder = FakeData.FOLDER.copy(
-                id = 3,
+                id = FOLDER_3_ID,
                 name = "Folder 3",
             ),
             isInTopGroup = false,

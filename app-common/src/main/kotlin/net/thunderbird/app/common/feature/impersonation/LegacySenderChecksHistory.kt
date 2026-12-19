@@ -9,6 +9,7 @@ import com.fsck.k9.mailstore.hasDmarcFail
 import com.fsck.k9.mailstore.hasDmarcPass
 import com.fsck.k9.mailstore.senderDomainOf
 import com.fsck.k9.search.specialFolderId
+import net.thunderbird.app.common.feature.mailscan.toFolderIdSelectionArg
 import net.thunderbird.app.common.feature.newsletter.NAME_SEPARATOR
 import net.thunderbird.app.common.feature.newsletter.SENDER_ADDRESS_CONDITION
 import net.thunderbird.core.android.account.LegacyAccount
@@ -71,7 +72,8 @@ internal class LegacySenderChecksHistory(
         } else {
             "$SENDER_ADDRESS_CONDITION AND messages.folder_id != ?"
         }
-        val selectionArgs = listOfNotNull(senderAddress.trim().lowercase() + NAME_SEPARATOR, spamFolderId?.toString())
+        val selectionArgs =
+            listOfNotNull(senderAddress.trim().lowercase() + NAME_SEPARATOR, spamFolderId?.toFolderIdSelectionArg())
         val headerName = authenticationResultsHeaderName()
 
         return messageStore.getMessages(

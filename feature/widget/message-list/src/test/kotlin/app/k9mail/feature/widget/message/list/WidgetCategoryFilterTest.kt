@@ -7,6 +7,8 @@ import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import net.thunderbird.core.preference.widget.WidgetSettings
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import org.junit.Test
 
@@ -123,14 +125,14 @@ class WidgetCategoryFilterTest {
         threadCount = 0,
         threadRoot = 0,
         accountColor = 0,
-        messageReference = MessageReference(TEST_ACCOUNT_ID, 1L, "uid$uniqueId"),
+        messageReference = MessageReference(TEST_ACCOUNT_ID, FolderIdFactory.create(), "uid$uniqueId"),
         uniqueId = uniqueId,
         classification = classification,
         sortSubject = null,
         sortMessageDate = uniqueId,
         sortInternalDate = uniqueId,
         sortIsStarred = false,
-        sortDatabaseId = uniqueId,
+        sortMessageId = MessageIdFactory.create(),
     )
 }
 

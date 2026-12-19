@@ -14,7 +14,10 @@ import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import assertk.Assert
 import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNull
 import assertk.assertions.support.expected
 import com.fsck.k9.FontSizes
@@ -27,7 +30,6 @@ import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import com.fsck.k9.ui.R
 import com.google.android.material.textview.MaterialTextView
-import kotlin.time.ExperimentalTime
 import net.thunderbird.core.android.account.Identity
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.testing.RobolectricTest
@@ -41,6 +43,10 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.storage.profile.AvatarDto
 import net.thunderbird.feature.account.storage.profile.AvatarTypeDto
 import net.thunderbird.feature.account.storage.profile.ProfileDto
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.MessageId
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import org.junit.Test
 import org.mockito.kotlin.mock
 import org.robolectric.Robolectric
@@ -70,6 +76,55 @@ class MessageListAdapterTest : RobolectricTest() {
         val view = adapter.createAndBindView()
 
         assertThat(view.accountIndicatorView).isVisible()
+    }
+
+    @Test
+    fun `selectMessage should only select the given message when another message has the same row id`() {
+        // Arrange
+        val testSubject = createAdapter()
+        val message = createMessageListItem(uniqueId = 42L)
+        val otherMessage = createMessageListItem(uniqueId = 42L)
+        testSubject.viewItems = listOf(MessageListViewItem.Message(message), MessageListViewItem.Message(otherMessage))
+
+        // Act
+        testSubject.selectMessage(message)
+
+        // Assert
+        assertThat(testSubject.selectedMessages).containsExactly(message)
+        assertThat(testSubject.isSelected(otherMessage)).isFalse()
+    }
+
+    @Test
+    fun `selectAll should select all messages when messages have the same row id`() {
+        // Arrange
+        val testSubject = createAdapter()
+        val message = createMessageListItem(uniqueId = 42L)
+        val otherMessage = createMessageListItem(uniqueId = 42L)
+        testSubject.viewItems = listOf(MessageListViewItem.Message(message), MessageListViewItem.Message(otherMessage))
+
+        // Act
+        testSubject.selectAll()
+
+        // Assert
+        assertThat(testSubject.selectedMessages).containsExactlyInAnyOrder(message, otherMessage)
+    }
+
+    @Test
+    fun `selectMessage should only select the given message when a message of another account has the same id`() {
+        // Arrange
+        val testSubject = createAdapter()
+        val messageId = MessageIdFactory.create()
+        val message = createMessageListItem(messageId = messageId)
+        val otherAccount = createLegacyAccount().copy(id = AccountIdFactory.create())
+        val otherMessage = createMessageListItem(account = otherAccount, messageId = messageId)
+        testSubject.viewItems = listOf(MessageListViewItem.Message(message), MessageListViewItem.Message(otherMessage))
+
+        // Act
+        testSubject.selectMessage(message)
+
+        // Assert
+        assertThat(testSubject.selectedMessages).containsExactly(message)
+        assertThat(testSubject.isSelected(otherMessage)).isFalse()
     }
 
     @Test
@@ -547,7 +602,6 @@ class MessageListAdapterTest : RobolectricTest() {
             dateTimeFormat = dateTimeFormat,
         )
 
-        @OptIn(ExperimentalTime::class)
         return MessageListAdapter(
             theme = context.theme,
             res = context.resources,
@@ -580,9 +634,9 @@ class MessageListAdapterTest : RobolectricTest() {
         isForwarded: Boolean = false,
         hasAttachments: Boolean = false,
         uniqueId: Long = 0L,
-        folderId: Long = 0L,
+        folderId: FolderId = FolderIdFactory.create(),
         messageUid: String = "irrelevant",
-        databaseId: Long = 0L,
+        messageId: MessageId = MessageIdFactory.create(),
         threadRoot: Long = 0L,
         importance: MessageImportance = MessageImportance.NORMAL,
         serverCategories: List<String> = emptyList(),
@@ -606,7 +660,7 @@ class MessageListAdapterTest : RobolectricTest() {
             uniqueId,
             folderId,
             messageUid,
-            databaseId,
+            messageId,
             threadRoot,
             contactColor = -1,
             classification = MessageClass.UNKNOWN,

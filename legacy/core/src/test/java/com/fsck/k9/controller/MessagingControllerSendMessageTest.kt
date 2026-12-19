@@ -18,7 +18,11 @@ import net.thunderbird.core.android.account.fake.FakeLegacyAccountManager
 import net.thunderbird.core.featureflag.FeatureFlagResult
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.MessageId
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import net.thunderbird.feature.notification.testing.fake.FakeNotificationManager
 import net.thunderbird.legacy.core.StubLocalDeleteOperationDecider
 import net.thunderbird.legacy.core.mailstore.folder.FakeLocalMessageUidPrefixProvider
@@ -104,10 +108,10 @@ class MessagingControllerSendMessageTest : K9RobolectricTest() {
         }
         messageStoreManager.stub { on { getMessageStore(any()) } doReturn messageStore }
         localStore.stub { on { outboxStateRepository } doReturn mock() }
-        val queued = mutableListOf<Pair<AccountId, Long>>()
+        val queued = mutableListOf<Pair<AccountId, MessageId>>()
         testSubject.addListener(
             object : SimpleMessagingListener() {
-                override fun messageQueuedForSending(accountId: AccountId, messageId: Long, message: Message) {
+                override fun messageQueuedForSending(accountId: AccountId, messageId: MessageId, message: Message) {
                     queued += accountId to messageId
                 }
             },
@@ -127,16 +131,16 @@ class MessagingControllerSendMessageTest : K9RobolectricTest() {
     }
 
     /**
-     * Answers like the real one before it has looked the folder up: the call that does not wait gets -1.
+     * Answers like the real one before it has looked the folder up: the call that does not wait has no answer.
      */
     private class ColdCacheOutboxFolderManager(
         private val delegate: OutboxFolderManager,
     ) : OutboxFolderManager by delegate {
-        override fun getOutboxFolderIdSync(accountId: AccountId, createIfMissing: Boolean): Long = -1L
+        override fun peekOutboxFolderId(accountId: AccountId): FolderId? = null
     }
 
     private companion object {
-        const val OUTBOX_FOLDER_ID = 1L
-        const val MESSAGE_ID = 42L
+        val OUTBOX_FOLDER_ID = FolderIdFactory.create()
+        val MESSAGE_ID = MessageIdFactory.create()
     }
 }

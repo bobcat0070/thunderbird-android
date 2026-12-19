@@ -1,6 +1,7 @@
 package com.fsck.k9
 
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.folder.FolderId
 
 /**
  * Copies of an account with one setting changed, for Java tests: [LegacyAccount] is immutable and its `copy` takes
@@ -12,7 +13,7 @@ object LegacyAccountCopies {
         account.copy(isUploadSentMessages = isUploadSentMessages)
 
     @JvmStatic
-    fun withDraftsFolderId(account: LegacyAccount, draftsFolderId: Long?): LegacyAccount =
+    fun withDraftsFolderId(account: LegacyAccount, draftsFolderId: FolderId?): LegacyAccount =
         account.copy(draftsFolderId = draftsFolderId)
 
     @JvmStatic

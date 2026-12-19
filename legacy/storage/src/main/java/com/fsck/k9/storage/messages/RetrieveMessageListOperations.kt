@@ -10,11 +10,19 @@ import com.fsck.k9.mailstore.DatabasePreviewType
 import com.fsck.k9.mailstore.LockableDatabase
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.mail.message.classification.api.messageClassOrUnknown
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
+import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 import com.fsck.k9.mail.MessageImportance
 import app.k9mail.legacy.mailstore.ServerCategoriesColumn
 
-internal class RetrieveMessageListOperations(private val lockableDatabase: LockableDatabase) {
+internal class RetrieveMessageListOperations(
+    private val lockableDatabase: LockableDatabase,
+    private val accountId: AccountId,
+) {
 
     fun <T> getMessages(
         selection: String,
@@ -26,23 +34,23 @@ internal class RetrieveMessageListOperations(private val lockableDatabase: Locka
         return lockableDatabase.execute(false) { database ->
             database.rawQuery(
                 """
-SELECT 
-  messages.id AS id, 
-  uid, 
-  folder_id, 
-  sender_list, 
-  to_list, 
-  cc_list, 
-  date, 
-  internal_date, 
-  subject, 
+SELECT
+  messages.id AS id,
+  uid,
+  folder_id,
+  sender_list,
+  to_list,
+  cc_list,
+  date,
+  internal_date,
+  subject,
   preview_type,
-  preview, 
-  read, 
-  flagged, 
-  answered, 
-  forwarded, 
-  attachment_count, 
+  preview,
+  read,
+  flagged,
+  answered,
+  forwarded,
+  attachment_count,
   root,
   classification,
   sender_authenticated,
@@ -58,7 +66,7 @@ ORDER BY $sortOrder${limitClause(limit)}
                 """,
                 selectionArgs,
             ).use { cursor ->
-                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = false)
+                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = false, accountId)
                 buildList {
                     while (cursor.moveToNext()) {
                         val value = mapper.map(cursorMessageAccessor)
@@ -87,31 +95,31 @@ ORDER BY $sortOrder${limitClause(limit)}
         return lockableDatabase.execute(false) { database ->
             database.rawQuery(
                 """
-SELECT 
-  messages.id AS id, 
-  uid, 
-  folder_id, 
-  sender_list, 
-  to_list, 
-  cc_list, 
-  aggregated.date AS date, 
-  aggregated.internal_date AS internal_date, 
-  subject, 
+SELECT
+  messages.id AS id,
+  uid,
+  folder_id,
+  sender_list,
+  to_list,
+  cc_list,
+  aggregated.date AS date,
+  aggregated.internal_date AS internal_date,
+  subject,
   preview_type,
-  preview, 
-  aggregated.read AS read, 
-  aggregated.flagged AS flagged, 
-  aggregated.answered AS answered, 
-  aggregated.forwarded AS forwarded, 
-  aggregated.attachment_count AS attachment_count, 
-  root, 
+  preview,
+  aggregated.read AS read,
+  aggregated.flagged AS flagged,
+  aggregated.answered AS answered,
+  aggregated.forwarded AS forwarded,
+  aggregated.attachment_count AS attachment_count,
+  root,
   aggregated.thread_count AS thread_count,
   classification,
   sender_authenticated,
   importance,
   server_categories
 FROM (
-  SELECT 
+  SELECT
     threads.root AS thread_root,
     MAX(date) AS date,
     MAX(internal_date) AS internal_date,
@@ -120,13 +128,13 @@ FROM (
     MIN(answered) AS answered,
     MIN(forwarded) AS forwarded,
     SUM(attachment_count) AS attachment_count,
-    COUNT(threads.root) AS thread_count                        
+    COUNT(threads.root) AS thread_count
   FROM messages
   JOIN threads ON (threads.message_id = messages.id)
   JOIN folders ON (folders.id = messages.folder_id)
   WHERE
     threads.root IN (
-      SELECT threads.root 
+      SELECT threads.root
       FROM messages
       JOIN threads ON (threads.message_id = messages.id)
       WHERE messages.empty = 0 AND messages.deleted = 0
@@ -147,7 +155,7 @@ ORDER BY $orderBy${limitClause(limit)}
                 """,
                 selectionArgs,
             ).use { cursor ->
-                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = true)
+                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = true, accountId)
                 buildList {
                     while (cursor.moveToNext()) {
                         val value = mapper.map(cursorMessageAccessor)
@@ -164,29 +172,29 @@ ORDER BY $orderBy${limitClause(limit)}
         return lockableDatabase.execute(false) { database ->
             database.rawQuery(
                 """
-SELECT 
-  messages.id AS id, 
-  uid, 
-  folder_id, 
-  sender_list, 
-  to_list, 
-  cc_list, 
-  date, 
-  internal_date, 
-  subject, 
+SELECT
+  messages.id AS id,
+  uid,
+  folder_id,
+  sender_list,
+  to_list,
+  cc_list,
+  date,
+  internal_date,
+  subject,
   preview_type,
-  preview, 
-  read, 
-  flagged, 
-  answered, 
-  forwarded, 
-  attachment_count, 
+  preview,
+  read,
+  flagged,
+  answered,
+  forwarded,
+  attachment_count,
   root,
   classification,
   sender_authenticated,
   importance,
   server_categories
-FROM threads 
+FROM threads
 JOIN messages ON (messages.id = threads.message_id)
 LEFT JOIN FOLDERS ON (folders.id = messages.folder_id)
 WHERE
@@ -196,7 +204,7 @@ ORDER BY $sortOrder
                 """,
                 arrayOf(threadId.toString()),
             ).use { cursor ->
-                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = false)
+                val cursorMessageAccessor = CursorMessageAccessor(cursor, includesThreadCount = false, accountId)
                 buildList {
                     while (cursor.moveToNext()) {
                         val value = mapper.map(cursorMessageAccessor)
@@ -210,13 +218,17 @@ ORDER BY $sortOrder
     }
 }
 
-private class CursorMessageAccessor(val cursor: Cursor, val includesThreadCount: Boolean) : MessageDetailsAccessor {
-    override val id: Long
-        get() = cursor.getLong(0)
+private class CursorMessageAccessor(
+    val cursor: Cursor,
+    val includesThreadCount: Boolean,
+    val accountId: AccountId,
+) : MessageDetailsAccessor {
+    override val id: MessageId
+        get() = LegacyMessageIdFactory.of(accountId.value, cursor.getLong(0))
     override val messageServerId: String
         get() = cursor.getString(1)
-    override val folderId: Long
-        get() = cursor.getLong(2)
+    override val folderId: FolderId
+        get() = LegacyFolderIdFactory.of(accountId.value, cursor.getLong(2))
     override val fromAddresses: List<Address>
         get() = Address.unpack(cursor.getString(3)).toList()
     override val toAddresses: List<Address>

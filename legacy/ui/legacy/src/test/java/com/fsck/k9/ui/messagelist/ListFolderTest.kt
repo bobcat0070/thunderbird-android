@@ -5,6 +5,9 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import com.fsck.k9.mail.FolderType
 import net.thunderbird.core.android.account.LegacyAccount
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.message.LegacyMessageIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import org.junit.Test
 import org.mockito.kotlin.doReturn
@@ -88,7 +91,7 @@ class ListFolderTest {
     @Suppress("UnusedParameter") // Named for the reader; each account gets an id of its own.
     private fun account(name: String) = mock<LegacyAccount> { on { id } doReturn AccountIdFactory.create() }
 
-    private fun item(uniqueId: Long, folderId: Long, account: LegacyAccount = ACCOUNT) = MessageListItem(
+    private fun item(uniqueId: Long, folderId: FolderId, account: LegacyAccount = ACCOUNT) = MessageListItem(
         account = account,
         subject = "Subject $uniqueId",
         threadCount = 0,
@@ -107,7 +110,7 @@ class ListFolderTest {
         uniqueId = uniqueId,
         folderId = folderId,
         messageUid = "uid$uniqueId",
-        databaseId = uniqueId,
+        messageId = LegacyMessageIdFactory.of(account.id.value, uniqueId),
         threadRoot = uniqueId,
         contactColor = 0,
         classification = MessageClass.HUMAN,
@@ -115,8 +118,8 @@ class ListFolderTest {
     )
 
     private companion object {
-        const val INBOX_ID = 1L
-        const val MISC_ID = 2L
+        val INBOX_ID = FolderIdFactory.create()
+        val MISC_ID = FolderIdFactory.create()
         val FOLDER_NAMES = mapOf(
             INBOX_ID to ListFolder("Inbox", FolderType.INBOX),
             MISC_ID to ListFolder("Misc", FolderType.REGULAR),

@@ -1,5 +1,6 @@
 package net.thunderbird.feature.search.legacy
 
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.search.legacy.SearchConditionTreeNode.Operator
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
@@ -64,14 +65,14 @@ private const val NO_FOLDER_ID = "-1"
  * in every account's database. A tree with no special-folder condition in it is returned as it is.
  */
 fun SearchConditionTreeNode.resolveSpecialFolders(
-    folderIdFor: (UnifiedFolderKind) -> Long?,
+    folderIdFor: (UnifiedFolderKind) -> FolderId?,
 ): SearchConditionTreeNode {
     if (getLeafSet().none { it.condition?.field == MessageSearchField.SPECIAL_FOLDER }) return this
 
     return resolve(folderIdFor)
 }
 
-private fun SearchConditionTreeNode.resolve(folderIdFor: (UnifiedFolderKind) -> Long?): SearchConditionTreeNode {
+private fun SearchConditionTreeNode.resolve(folderIdFor: (UnifiedFolderKind) -> FolderId?): SearchConditionTreeNode {
     return when (operator) {
         Operator.CONDITION -> resolveLeaf(folderIdFor)
 
@@ -87,7 +88,9 @@ private fun SearchConditionTreeNode.resolve(folderIdFor: (UnifiedFolderKind) -> 
     }
 }
 
-private fun SearchConditionTreeNode.resolveLeaf(folderIdFor: (UnifiedFolderKind) -> Long?): SearchConditionTreeNode {
+private fun SearchConditionTreeNode.resolveLeaf(
+    folderIdFor: (UnifiedFolderKind) -> FolderId?,
+): SearchConditionTreeNode {
     val condition = requireNotNull(condition)
     if (condition.field != MessageSearchField.SPECIAL_FOLDER) return this
 

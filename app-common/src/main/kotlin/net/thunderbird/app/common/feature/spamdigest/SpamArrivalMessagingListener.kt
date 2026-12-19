@@ -10,6 +10,7 @@ import kotlin.time.Instant
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.spamdigest.SpamArrivalListener
 
 private const val LOG_TAG = "SpamAlert"
@@ -54,7 +55,12 @@ internal class SpamArrivalMessagingListener(
                     .toList(),
             )
 
-            spamArrivalListener.onSpamArrived(accountId.toString(), spamFolderId, message.uid, spamMessage)
+            spamArrivalListener.onSpamArrived(
+                accountId.toString(),
+                LegacyFolderIdFactory.toLegacyId(spamFolderId),
+                message.uid,
+                spamMessage,
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {

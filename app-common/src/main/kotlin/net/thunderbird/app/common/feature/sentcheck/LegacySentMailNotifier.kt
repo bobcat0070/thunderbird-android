@@ -118,9 +118,10 @@ internal class LegacySentMailNotifier(
 
     private fun SentMailProblem.contentIntent(account: LegacyAccount): PendingIntent {
         val folderId = when (this) {
-            // Waits for the real ID; the lookup that does not wait answers -1 while the Outbox is not known yet.
+            // Waits for the real ID; the lookup that does not wait has no answer while the Outbox is not known yet.
+            // Without an Outbox the folder list is opened instead.
             SentMailProblem.WAITING_IN_OUTBOX ->
-                runBlocking { outboxFolderManager.getOutboxFolderId(account.id) }.takeIf { it != -1L }
+                runCatching { runBlocking { outboxFolderManager.getOutboxFolderId(account.id) } }.getOrNull()
 
             SentMailProblem.MOVED_TO_DRAFTS -> account.draftsFolderId
 

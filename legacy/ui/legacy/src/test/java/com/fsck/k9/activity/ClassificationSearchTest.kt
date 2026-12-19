@@ -4,6 +4,7 @@ import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.mail.folder.FolderRole
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
@@ -18,7 +19,7 @@ class ClassificationSearchTest {
 
     @Test
     fun `should search for the chosen class`() {
-        val search = LocalMessageSearch().apply { addAllowedFolder(folderId = 9) }
+        val search = LocalMessageSearch().apply { addAllowedFolder(folderId = OTHER_FOLDER_ID) }
 
         val narrowed = search.narrowedToClassification(MessageClass.NEWSLETTER)
 
@@ -29,11 +30,11 @@ class ClassificationSearchTest {
 
     @Test
     fun `should keep the folders the original search was limited to`() {
-        val search = LocalMessageSearch().apply { addAllowedFolder(folderId = 9) }
+        val search = LocalMessageSearch().apply { addAllowedFolder(folderId = OTHER_FOLDER_ID) }
 
         val narrowed = search.narrowedToClassification(MessageClass.NOTIFICATION)
 
-        assertThat(narrowed.folderIds).isEqualTo(listOf(9L))
+        assertThat(narrowed.folderIds).isEqualTo(listOf(OTHER_FOLDER_ID))
     }
 
     @Test
@@ -109,4 +110,6 @@ class ClassificationSearchTest {
     private fun LocalMessageSearch.leafConditions(): List<SearchCondition> = leafSet.mapNotNull { it.condition }
 }
 
-private const val INBOX_ID = 7L
+private val ACCOUNT_ID = AccountIdFactory.create()
+private val INBOX_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 7L)
+private val OTHER_FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 9L)

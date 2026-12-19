@@ -9,7 +9,9 @@ import java.util.Date
 import kotlin.jvm.Throws
 import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.api.FolderDetails
+import net.thunderbird.feature.mail.message.MessageId
 import net.thunderbird.feature.search.legacy.SearchConditionTreeNode
 
 /**
@@ -23,7 +25,7 @@ interface MessageStore {
     /**
      * Save a remote message in this store.
      */
-    fun saveRemoteMessage(folderId: Long, messageServerId: String, messageData: SaveMessageData)
+    fun saveRemoteMessage(folderId: FolderId, messageServerId: String, messageData: SaveMessageData)
 
     /**
      * Save a local message in this store.
@@ -31,21 +33,25 @@ interface MessageStore {
      * @param existingMessageId The message with this ID is replaced if not `null`.
      * @return The message ID of the saved message.
      */
-    fun saveLocalMessage(folderId: Long, messageData: SaveMessageData, existingMessageId: Long? = null): Long
+    fun saveLocalMessage(
+        folderId: FolderId,
+        messageData: SaveMessageData,
+        existingMessageId: MessageId? = null,
+    ): MessageId
 
     /**
      * Copy a message to another folder.
      *
-     * @return The message's database ID in the destination folder.
+     * @return The message's ID in the destination folder.
      */
-    fun copyMessage(messageId: Long, destinationFolderId: Long): Long
+    fun copyMessage(messageId: MessageId, destinationFolderId: FolderId): MessageId
 
     /**
      * Copy messages to another folder.
      *
-     * @return A mapping of the original message database ID to the new message database ID.
+     * @return A mapping of the original message ID to the new message ID.
      */
-    fun copyMessages(messageIds: Collection<Long>, destinationFolderId: Long): Map<Long, Long> {
+    fun copyMessages(messageIds: Collection<MessageId>, destinationFolderId: FolderId): Map<MessageId, MessageId> {
         return messageIds
             .map { messageId ->
                 messageId to copyMessage(messageId, destinationFolderId)
@@ -56,17 +62,17 @@ interface MessageStore {
     /**
      * Move a message to another folder.
      *
-     * @return The message's database ID in the destination folder. This will most likely be different from the
+     * @return The message's ID in the destination folder. This will most likely be different from the
      *   messageId passed to this function.
      */
-    fun moveMessage(messageId: Long, destinationFolderId: Long): Long
+    fun moveMessage(messageId: MessageId, destinationFolderId: FolderId): MessageId
 
     /**
      * Move messages to another folder.
      *
-     * @return A mapping of the original message database ID to the new message database ID.
+     * @return A mapping of the original message ID to the new message ID.
      */
-    fun moveMessages(messageIds: Collection<Long>, destinationFolderId: Long): Map<Long, Long> {
+    fun moveMessages(messageIds: Collection<MessageId>, destinationFolderId: FolderId): Map<MessageId, MessageId> {
         return messageIds
             .map { messageId ->
                 messageId to moveMessage(messageId, destinationFolderId)
@@ -77,33 +83,33 @@ interface MessageStore {
     /**
      * Set message flags.
      */
-    fun setFlag(messageIds: Collection<Long>, flag: Flag, set: Boolean)
+    fun setFlag(messageIds: Collection<MessageId>, flag: Flag, set: Boolean)
 
     /**
      * Set or remove a flag on a message.
      */
-    fun setMessageFlag(folderId: Long, messageServerId: String, flag: Flag, set: Boolean)
+    fun setMessageFlag(folderId: FolderId, messageServerId: String, flag: Flag, set: Boolean)
 
     /**
      * Store a message under another server ID. If a message is already stored under [newMessageServerId], that
      * one is kept and the one stored under [messageServerId] is removed.
      */
-    fun changeMessageServerId(folderId: Long, messageServerId: String, newMessageServerId: String)
+    fun changeMessageServerId(folderId: FolderId, messageServerId: String, newMessageServerId: String)
 
     /**
      * The categories the server keeps on a message, such as the ones assigned in Outlook.
      */
-    fun getMessageServerCategories(folderId: Long, messageServerId: String): List<String>
+    fun getMessageServerCategories(folderId: FolderId, messageServerId: String): List<String>
 
     /**
      * Replace the categories the server keeps on a message.
      */
-    fun setMessageServerCategories(folderId: Long, messageServerId: String, categories: List<String>)
+    fun setMessageServerCategories(folderId: FolderId, messageServerId: String, categories: List<String>)
 
     /**
      * Replace the categories the server keeps on the given messages.
      */
-    fun setServerCategories(messageIds: Collection<Long>, categories: List<String>)
+    fun setServerCategories(messageIds: Collection<MessageId>, categories: List<String>)
 
     /**
      * Every server category in use on the messages of this account, in alphabetical order.
@@ -113,7 +119,7 @@ interface MessageStore {
     /**
      * Set whether a message should be considered as new.
      */
-    fun setNewMessageState(folderId: Long, messageServerId: String, newMessage: Boolean)
+    fun setNewMessageState(folderId: FolderId, messageServerId: String, newMessage: Boolean)
 
     /**
      * Clear the new message state for all messages.
@@ -141,7 +147,7 @@ interface MessageStore {
      *
      * @return the stored verdict, or `null` when the message is gone or predates classification entirely.
      */
-    fun getClassification(folderId: Long, messageServerId: String): MessageClassification?
+    fun getClassification(folderId: FolderId, messageServerId: String): MessageClassification?
 
     /**
      * Retrieve stored messages that were classified by rules older than [classifierVersion].
@@ -174,34 +180,41 @@ interface MessageStore {
     /**
      * Retrieve the server ID for a given message.
      */
-    fun getMessageServerId(messageId: Long): String?
+    fun getMessageServerId(messageId: MessageId): String?
 
     /**
      * Retrieve the server IDs for the given messages.
      *
-     * @return A mapping of the message database ID to the message server ID.
+     * @return A mapping of the message ID to the message server ID.
      */
-    fun getMessageServerIds(messageIds: Collection<Long>): Map<Long, String>
+    fun getMessageServerIds(messageIds: Collection<MessageId>): Map<MessageId, String>
 
     /**
      * Retrieve server IDs for all remote messages in the given folder.
      */
-    fun getMessageServerIds(folderId: Long): Set<String>
+    fun getMessageServerIds(folderId: FolderId): Set<String>
 
     /**
      * Check if a message is present in the store.
      */
-    fun isMessagePresent(folderId: Long, messageServerId: String): Boolean
+    fun isMessagePresent(folderId: FolderId, messageServerId: String): Boolean
+
+    /**
+     * Retrieve the ID of a message.
+     *
+     * @return The message's ID, or `null` if the message isn't in the store.
+     */
+    fun getMessageId(folderId: FolderId, messageServerId: String): MessageId?
 
     /**
      * Get the flags associated with a message.
      */
-    fun getMessageFlags(folderId: Long, messageServerId: String): Set<Flag>
+    fun getMessageFlags(folderId: FolderId, messageServerId: String): Set<Flag>
 
     /**
      * Retrieve server IDs and dates for all remote messages in the given folder.
      */
-    fun getAllMessagesAndEffectiveDates(folderId: Long): Map<String, Long?>
+    fun getAllMessagesAndEffectiveDates(folderId: FolderId): Map<String, Long?>
 
     /**
      * Retrieve list of messages.
@@ -233,17 +246,17 @@ interface MessageStore {
     /**
      * Retrieve the date of the oldest message in the given folder.
      */
-    fun getOldestMessageDate(folderId: Long): Date?
+    fun getOldestMessageDate(folderId: FolderId): Date?
 
     /**
      * Retrieve the header fields of a message.
      */
-    fun getHeaders(folderId: Long, messageServerId: String): List<Header>
+    fun getHeaders(folderId: FolderId, messageServerId: String): List<Header>
 
     /**
      * Retrieve selected header fields of a message.
      */
-    fun getHeaders(folderId: Long, messageServerId: String, headerNames: Set<String>): List<Header>
+    fun getHeaders(folderId: FolderId, messageServerId: String, headerNames: Set<String>): List<Header>
 
     /**
      * Return the size of this message store in bytes.
@@ -253,13 +266,21 @@ interface MessageStore {
     /**
      * Remove messages from the store.
      */
-    fun destroyMessages(folderId: Long, messageServerIds: Collection<String>)
+    fun destroyMessages(folderId: FolderId, messageServerIds: Collection<String>)
+
+    /**
+     * Remove messages that were saved under the folder ID `-1`, which no folder has.
+     *
+     * Builds from 2026-09-03 to 2026-12-11 saved some sent messages there; they are recovered to Drafts, and this
+     * removes what moving them leaves behind. No [FolderId] can name that folder.
+     */
+    fun destroyMessagesWithoutFolder(messageServerIds: Collection<String>)
 
     /**
      * Create folders.
      */
     @Throws(MessagingException::class)
-    fun createFolders(folders: List<CreateFolderInfo>): Set<Long>
+    fun createFolders(folders: List<CreateFolderInfo>): Set<FolderId>
 
     /**
      * Retrieve information about a folder.
@@ -267,7 +288,7 @@ interface MessageStore {
      * @param mapper A function to map the values read from the store to a domain-specific object.
      * @return The value returned by [mapper] or `null` if the folder wasn't found.
      */
-    fun <T> getFolder(folderId: Long, mapper: FolderMapper<T>): T?
+    fun <T> getFolder(folderId: FolderId, mapper: FolderMapper<T>): T?
 
     /**
      * Retrieve information about a folder.
@@ -291,27 +312,31 @@ interface MessageStore {
      *
      * For the Outbox the total number of messages will be returned.
      */
-    fun <T> getDisplayFolders(includeHiddenFolders: Boolean, outboxFolderId: Long?, mapper: FolderMapper<T>): List<T>
+    fun <T> getDisplayFolders(
+        includeHiddenFolders: Boolean,
+        outboxFolderId: FolderId?,
+        mapper: FolderMapper<T>,
+    ): List<T>
 
     /**
      * Find a folder with the given server ID and return its store ID.
      */
-    fun getFolderId(folderServerId: String): Long?
+    fun getFolderId(folderServerId: String): FolderId?
 
     /**
      * Find a folder with the given store ID and return its server ID.
      */
-    fun getFolderServerId(folderId: Long): String?
+    fun getFolderServerId(folderId: FolderId): String?
 
     /**
      * Retrieve the number of messages in a folder.
      */
-    fun getMessageCount(folderId: Long): Int
+    fun getMessageCount(folderId: FolderId): Int
 
     /**
      * Retrieve the number of unread messages in a folder.
      */
-    fun getUnreadMessageCount(folderId: Long): Int
+    fun getUnreadMessageCount(folderId: FolderId): Int
 
     /**
      * Retrieve the number of unread messages matching [conditions].
@@ -339,47 +364,47 @@ interface MessageStore {
     /**
      * Update the "visible" setting of a folder.
      */
-    fun setVisible(folderId: Long, visible: Boolean)
+    fun setVisible(folderId: FolderId, visible: Boolean)
 
     /**
      * Update the sync setting of a folder.
      */
-    fun setSyncEnabled(folderId: Long, enable: Boolean)
+    fun setSyncEnabled(folderId: FolderId, enable: Boolean)
 
     /**
      * Update the push setting of a folder.
      */
-    fun setPushEnabled(folderId: Long, enable: Boolean)
+    fun setPushEnabled(folderId: FolderId, enable: Boolean)
 
     /**
      * Update the notifications setting of a folder.
      */
-    fun setNotificationsEnabled(folderId: Long, enable: Boolean)
+    fun setNotificationsEnabled(folderId: FolderId, enable: Boolean)
 
     /**
      * Get the 'more messages' state of a folder.
      */
-    fun hasMoreMessages(folderId: Long): MoreMessages?
+    fun hasMoreMessages(folderId: FolderId): MoreMessages?
 
     /**
      * Update the 'more messages' state of a folder.
      */
-    fun setMoreMessages(folderId: Long, moreMessages: MoreMessages)
+    fun setMoreMessages(folderId: FolderId, moreMessages: MoreMessages)
 
     /**
      * Update the time when the folder was last checked for new messages.
      */
-    fun setLastChecked(folderId: Long, timestamp: Long)
+    fun setLastChecked(folderId: FolderId, timestamp: Long)
 
     /**
      * Update folder status message.
      */
-    fun setStatus(folderId: Long, status: String?)
+    fun setStatus(folderId: FolderId, status: String?)
 
     /**
      * Update a folder's "visible limit" value.
      */
-    fun setVisibleLimit(folderId: Long, visibleLimit: Int)
+    fun setVisibleLimit(folderId: FolderId, visibleLimit: Int)
 
     /**
      * Disable the push setting of all folders.
@@ -421,22 +446,22 @@ interface MessageStore {
     /**
      * Retrieve a string property associated with the given folder.
      */
-    fun getFolderExtraString(folderId: Long, name: String): String?
+    fun getFolderExtraString(folderId: FolderId, name: String): String?
 
     /**
      * Create or update a string property associated with the given folder.
      */
-    fun setFolderExtraString(folderId: Long, name: String, value: String?)
+    fun setFolderExtraString(folderId: FolderId, name: String, value: String?)
 
     /**
      * Retrieve a number property associated with the given folder.
      */
-    fun getFolderExtraNumber(folderId: Long, name: String): Long?
+    fun getFolderExtraNumber(folderId: FolderId, name: String): Long?
 
     /**
      * Create or update a number property associated with the given folder.
      */
-    fun setFolderExtraNumber(folderId: Long, name: String, value: Long)
+    fun setFolderExtraNumber(folderId: FolderId, name: String, value: Long)
 
     /**
      * Optimize the message store with the goal of using the minimal amount of disk space.

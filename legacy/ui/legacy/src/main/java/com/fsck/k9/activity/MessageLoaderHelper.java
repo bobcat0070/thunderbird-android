@@ -36,6 +36,7 @@ import com.fsck.k9.ui.crypto.OpenPgpApiFactory;
 import com.fsck.k9.ui.message.LocalMessageExtractorLoader;
 import com.fsck.k9.ui.message.LocalMessageLoader;
 import net.thunderbird.feature.account.AccountId;
+import net.thunderbird.feature.mail.folder.FolderId;
 import org.openintents.openpgp.OpenPgpDecryptionResult;
 import com.fsck.k9.crypto.MessageCryptoStructureDetector;
 import com.fsck.k9.mail.internet.MessageExtractor;
@@ -489,10 +490,12 @@ public class MessageLoaderHelper {
 
         if (downloadComplete) {
             MessagingController.getInstance().loadMessageRemote(
-                account.getId(), messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
+                account.getId(), messageReference.getFolderId(),
+                messageReference.getUid(), downloadMessageListener);
         } else {
             MessagingController.getInstance().loadMessageRemotePartial(
-                account.getId(), messageReference.getFolderId(), messageReference.getUid(), downloadMessageListener);
+                account.getId(), messageReference.getFolderId(),
+                messageReference.getUid(), downloadMessageListener);
         }
     }
 
@@ -522,7 +525,7 @@ public class MessageLoaderHelper {
 
     MessagingListener downloadMessageListener = new SimpleMessagingListener() {
         @Override
-        public void loadMessageRemoteFinished(final AccountId accountId, final long folderId, final String uid) {
+        public void loadMessageRemoteFinished(final AccountId accountId, final FolderId folderId, final String uid) {
             handler.post(() -> {
                 if (!messageReference.equals(accountId, folderId, uid)) {
                     return;
@@ -532,7 +535,9 @@ public class MessageLoaderHelper {
         }
 
         @Override
-        public void loadMessageRemoteFailed(final AccountId accountId, long folderId, String uid, final Throwable t) {
+        public void loadMessageRemoteFailed(
+            final AccountId accountId, FolderId folderId, String uid, final Throwable t
+        ) {
             handler.post(new Runnable() {
                 @Override
                 public void run() {

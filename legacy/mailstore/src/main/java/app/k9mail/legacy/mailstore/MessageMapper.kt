@@ -4,15 +4,17 @@ import app.k9mail.legacy.message.extractors.PreviewResult
 import com.fsck.k9.mail.Address
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import com.fsck.k9.mail.MessageImportance
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 
 fun interface MessageMapper<T> {
     fun map(message: MessageDetailsAccessor): T
 }
 
 interface MessageDetailsAccessor {
-    val id: Long
+    val id: MessageId
     val messageServerId: String
-    val folderId: Long
+    val folderId: FolderId
     val fromAddresses: List<Address>
     val toAddresses: List<Address>
     val ccAddresses: List<Address>

@@ -5,6 +5,7 @@ import com.fsck.k9.ui.base.R as BaseR
 import com.fsck.k9.view.LinkConfirmation
 import com.fsck.k9.ui.unsubscribe.OneClickUnsubscriber
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.newsletter.UnsubscribeHistory
 import android.app.SearchManager
@@ -96,7 +97,6 @@ import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textview.MaterialTextView
 import java.util.concurrent.Future
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -132,7 +132,10 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
 import net.thunderbird.feature.changelog.internal.ui.RecentChangesContract
 import net.thunderbird.feature.changelog.internal.ui.RecentChangesViewModel
+import net.thunderbird.feature.mail.folder.FolderId
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.MessageId
+import net.thunderbird.feature.mail.message.MessageIdFactory
 import net.thunderbird.feature.mail.message.list.domain.DomainContract
 import net.thunderbird.feature.mail.message.list.ui.dialog.SetupArchiveFolderDialogFragmentFactory
 import net.thunderbird.feature.navigation.changelog.api.ChangeLogMode
@@ -331,7 +334,7 @@ class LegacyMessageListFragment :
      */
     private var currentMessageListItems: List<MessageListItem>? = null
     private var activeMessage: MessageReference? = null
-    private var rememberedSelected: Set<Long>? = null
+    private var rememberedSelected: Set<MessageListItemKey>? = null
     private var lastMessageClick = 0L
 
     final override lateinit var localSearch: LocalMessageSearch
@@ -459,7 +462,11 @@ class LegacyMessageListFragment :
     }
 
     private fun restoreSelectedMessages(savedInstanceState: Bundle) {
-        rememberedSelected = savedInstanceState.getLongArray(STATE_SELECTED_MESSAGES)?.toSet()
+        val accountIds = savedInstanceState.getStringArray(STATE_SELECTED_ACCOUNT_IDS) ?: return
+        val messageIds = savedInstanceState.getStringArray(STATE_SELECTED_MESSAGE_IDS) ?: return
+        rememberedSelected = accountIds.zip(messageIds).mapTo(mutableSetOf()) { (accountId, messageId) ->
+            MessageListItemKey(AccountIdFactory.of(accountId), MessageIdFactory.of(messageId))
+        }
     }
 
     private fun decodeArguments(): Error? {
@@ -508,7 +515,6 @@ class LegacyMessageListFragment :
     }
 
     private fun createMessageListAdapter(): MessageListAdapter {
-        @OptIn(ExperimentalTime::class)
         return MessageListAdapter(
             theme = requireActivity().theme,
             res = resources,
@@ -829,9 +835,9 @@ class LegacyMessageListFragment :
         legacyViewModel.loadMessageList(config, forceUpdate)
     }
 
-    override fun folderLoading(folderId: Long, loading: Boolean) {
+    override fun folderLoading(folderId: FolderId, loading: Boolean) {
         currentFolder?.let {
-            if (it.databaseId == folderId) {
+            if (it.folderId == folderId) {
                 it.loading = loading
                 updateFooterText()
             }
@@ -1033,7 +1039,7 @@ class LegacyMessageListFragment :
                     name = nameInput.text.toString().ifBlank { query },
                     query = query,
                     accountId = baseSearch.accountIds.singleOrNull()?.toString(),
-                    folderId = baseSearch.folderIds.singleOrNull(),
+                    folderId = baseSearch.folderIds.singleOrNull()?.let(LegacyFolderIdFactory::toLegacyId),
                     filters = searchFilters,
                 )
                 savedSearchId = saved.id
@@ -1076,7 +1082,7 @@ class LegacyMessageListFragment :
         val currentFolder = this.currentFolder ?: return
 
         if (currentFolder.moreMessages && !localSearch.isManualSearch) {
-            val folderId = currentFolder.databaseId
+            val folderId = currentFolder.folderId
             messagingController.loadMoreMessages(account.id, folderId)
         } else if (isRemoteSearch) {
             val additionalSearchResults = extraSearchResults ?: return
@@ -1096,7 +1102,7 @@ class LegacyMessageListFragment :
 
             messagingController.loadSearchResults(
                 account.id,
-                currentFolder.databaseId,
+                currentFolder.folderId,
                 loadSearchResults,
                 activityListener,
             )
@@ -1152,7 +1158,9 @@ class LegacyMessageListFragment :
 
         if (error != null) return
 
-        outState.putLongArray(STATE_SELECTED_MESSAGES, adapter.selected.toLongArray())
+        val selected = adapter.selected.toList()
+        outState.putStringArray(STATE_SELECTED_ACCOUNT_IDS, selected.map { it.accountId.toString() }.toTypedArray())
+        outState.putStringArray(STATE_SELECTED_MESSAGE_IDS, selected.map { it.messageId.toString() }.toTypedArray())
         outState.putBoolean(STATE_REMOTE_SEARCH_PERFORMED, isRemoteSearch)
         searchView?.let { searchView ->
             outState.putString(STATE_SEARCH_VIEW_QUERY, searchView.query.toString())
@@ -1185,7 +1193,7 @@ class LegacyMessageListFragment :
             dateTimeFormat = messageListSettings.dateTimeFormat,
         )
 
-    private fun getFolderInfoHolder(account: LegacyAccount, folderId: Long): FolderInfoHolder {
+    private fun getFolderInfoHolder(account: LegacyAccount, folderId: FolderId): FolderInfoHolder {
         val localStore = localStoreProvider.getInstance(account.id)
         val localFolder = localStore.getFolder(folderId)
         localFolder.open()
@@ -1255,7 +1263,7 @@ class LegacyMessageListFragment :
         isRemoteSearch = true
         swipeRefreshLayout?.isEnabled = false
 
-        val folderId = currentFolder?.databaseId
+        val folderId = currentFolder?.folderId
         val singleAccount = this.account
 
         // One folder of one account is searched directly, because that is the cheaper request and the user
@@ -1382,7 +1390,7 @@ class LegacyMessageListFragment :
 
     private fun onExpunge() {
         currentFolder?.let { folderInfoHolder ->
-            account?.id?.let { messagingController.expunge(it, folderInfoHolder.databaseId) }
+            account?.id?.let { messagingController.expunge(it, folderInfoHolder.folderId) }
         }
     }
 
@@ -1395,7 +1403,7 @@ class LegacyMessageListFragment :
     private val isShowingSpamFolder: Boolean
         get() {
             if (!isSingleFolderMode) return false
-            return currentFolder!!.databaseId == account!!.spamFolderId
+            return currentFolder!!.folderId == account!!.spamFolderId
         }
 
     private fun onEmptyTrash() {
@@ -1407,7 +1415,7 @@ class LegacyMessageListFragment :
     private val isShowingTrashFolder: Boolean
         get() {
             if (!isSingleFolderMode) return false
-            return currentFolder!!.databaseId == account!!.trashFolderId
+            return currentFolder!!.folderId == account!!.trashFolderId
         }
 
     private fun showDialog(dialogId: Int, selectionCount: Int = 1) {
@@ -1557,7 +1565,7 @@ class LegacyMessageListFragment :
     private fun currentPinnableFolder(): PinnedFolder? {
         if (!isSingleFolderMode || isManualSearch || isThreadDisplay) return null
         val accountUuid = account?.id?.toString() ?: return null
-        val folderId = currentFolder?.databaseId ?: return null
+        val folderId = currentFolder?.folderId?.let(LegacyFolderIdFactory::toLegacyId) ?: return null
 
         return PinnedFolder(accountUuid = accountUuid, folderId = folderId)
     }
@@ -1932,7 +1940,7 @@ class LegacyMessageListFragment :
             val threadRootId = messageListItem.threadRoot
             messagingController.setFlagForThreads(account.id, listOf(threadRootId), flag, newState)
         } else {
-            val messageId = messageListItem.databaseId
+            val messageId = messageListItem.messageId
             messagingController.setFlag(account.id, listOf(messageId), flag, newState)
         }
 
@@ -1942,7 +1950,7 @@ class LegacyMessageListFragment :
     private fun setFlagForSelected(flag: Flag, newState: Boolean) {
         if (adapter.selected.isEmpty()) return
 
-        val messageMap = mutableMapOf<LegacyAccount, MutableList<Long>>()
+        val messageMap = mutableMapOf<LegacyAccount, MutableList<MessageId>>()
         val threadMap = mutableMapOf<LegacyAccount, MutableList<Long>>()
         val accounts = mutableSetOf<LegacyAccount>()
 
@@ -1955,7 +1963,7 @@ class LegacyMessageListFragment :
                 threadRootIdList.add(messageListItem.threadRoot)
             } else {
                 val messageIdList = messageMap.getOrPut(account) { mutableListOf() }
-                messageIdList.add(messageListItem.databaseId)
+                messageIdList.add(messageListItem.messageId)
             }
         }
 
@@ -1981,7 +1989,7 @@ class LegacyMessageListFragment :
 
         val folderId = when {
             isThreadDisplay -> messages.first().folderId
-            isSingleFolderMode -> currentFolder!!.databaseId
+            isSingleFolderMode -> currentFolder!!.folderId
             else -> null
         }
 
@@ -2002,7 +2010,7 @@ class LegacyMessageListFragment :
 
         val folderId = when {
             isThreadDisplay -> messages.first().folderId
-            isSingleFolderMode -> currentFolder!!.databaseId
+            isSingleFolderMode -> currentFolder!!.folderId
             else -> null
         }
 
@@ -2016,7 +2024,7 @@ class LegacyMessageListFragment :
 
     private fun displayFolderChoice(
         operation: FolderOperation,
-        sourceFolderId: Long?,
+        sourceFolderId: FolderId?,
         accountId: AccountId,
         messages: List<MessageReference>,
     ) {
@@ -2035,23 +2043,21 @@ class LegacyMessageListFragment :
 
     private fun handleChooseFolderResult(
         result: ChooseFolderResultContract.Result?,
-        action: (Long, List<MessageReference>) -> Unit,
+        action: (FolderId, List<MessageReference>) -> Unit,
     ) {
         if (result == null) return
 
         val destinationFolderId = result.folderId
         val messages = activeMessages!!
 
-        if (destinationFolderId != -1L) {
-            activeMessages = null
+        activeMessages = null
 
-            setLastSelectedFolder(messages, destinationFolderId)
+        setLastSelectedFolder(messages, destinationFolderId)
 
-            action(destinationFolderId, messages)
-        }
+        action(destinationFolderId, messages)
     }
 
-    private fun setLastSelectedFolder(messages: List<MessageReference>, folderId: Long) {
+    private fun setLastSelectedFolder(messages: List<MessageReference>, folderId: FolderId) {
         val firstMessage = messages.firstOrNull() ?: return
         lastSelectedFolderStore.set(firstMessage.accountId, folderId)
     }
@@ -2134,15 +2140,19 @@ class LegacyMessageListFragment :
         return true
     }
 
-    private fun copy(messages: List<MessageReference>, folderId: Long) {
+    private fun copy(messages: List<MessageReference>, folderId: FolderId) {
         copyOrMove(messages, folderId, FolderOperation.COPY)
     }
 
-    private fun move(messages: List<MessageReference>, folderId: Long) {
+    private fun move(messages: List<MessageReference>, folderId: FolderId) {
         copyOrMove(messages, folderId, FolderOperation.MOVE)
     }
 
-    private fun copyOrMove(messages: List<MessageReference>, destinationFolderId: Long, operation: FolderOperation) {
+    private fun copyOrMove(
+        messages: List<MessageReference>,
+        destinationFolderId: FolderId,
+        operation: FolderOperation,
+    ) {
         if (!checkCopyOrMovePossible(messages, operation)) return
 
         val calls = copyOrMoveCalls(messages, destinationFolderId, operation)
@@ -2160,7 +2170,7 @@ class LegacyMessageListFragment :
      */
     private fun copyOrMoveCalls(
         messages: List<MessageReference>,
-        destinationFolderId: Long,
+        destinationFolderId: FolderId,
         operation: FolderOperation,
     ): List<() -> Unit> {
         val controller = messagingController
@@ -2200,7 +2210,9 @@ class LegacyMessageListFragment :
     }
 
     private fun onMoveToDraftsFolder(messages: List<MessageReference>) {
-        account?.id?.let { messagingController.moveToDraftsFolder(it, currentFolder!!.databaseId, messages) }
+        account?.id?.let {
+            messagingController.moveToDraftsFolder(it, currentFolder!!.folderId, messages)
+        }
         activeMessages = null
     }
 
@@ -2262,8 +2274,10 @@ class LegacyMessageListFragment :
     private fun checkMail() {
         val unifiedFolderRole = localSearch.unifiedFolderRole
         if (isSingleAccountMode && isSingleFolderMode) {
-            val folderId = currentFolder!!.databaseId
-            account?.id?.let { messagingController.synchronizeMailbox(it, folderId, false, activityListener) }
+            val folderId = currentFolder!!.folderId
+            account?.id?.let {
+                messagingController.synchronizeMailbox(it, folderId, false, activityListener)
+            }
             account?.id?.let { messagingController.sendPendingMessages(it, activityListener) }
         } else if (unifiedFolderRole != null) {
             unifiedFolderSynchronizer.synchronize(unifiedFolderRole, activityListener)
@@ -2299,7 +2313,7 @@ class LegacyMessageListFragment :
 
                 // Send a remoteSearchFinished() message for good measure.
                 activityListener.remoteSearchFinished(
-                    currentFolder!!.databaseId,
+                    currentFolder!!.folderId,
                     0,
                     searchAccount.remoteSearchNumResults,
                     null,
@@ -2329,7 +2343,7 @@ class LegacyMessageListFragment :
             val recyclerView = recyclerView ?: return null
             val focusedView = recyclerView.focusedChild ?: return null
             val viewHolder = recyclerView.findContainingViewHolder(focusedView) as? MessageViewHolder ?: return null
-            return adapter.getItemById(viewHolder.uniqueId)
+            return viewHolder.itemKey?.let { adapter.getItemByKey(it) }
         }
 
     /**
@@ -2525,7 +2539,9 @@ class LegacyMessageListFragment :
     }
 
     val isOutbox: Boolean
-        get() = isSpecialFolder(account?.id?.let(outboxFolderManager::getOutboxFolderIdSync))
+        get() = isSpecialFolder(account?.id?.let(
+            outboxFolderManager::peekOutboxFolderId
+        ))
 
     private val isInbox: Boolean
         get() = isSpecialFolder(account?.inboxFolderId)
@@ -2536,10 +2552,10 @@ class LegacyMessageListFragment :
     private val isSpamFolder: Boolean
         get() = isSpecialFolder(account?.spamFolderId)
 
-    private fun isSpecialFolder(specialFolderId: Long?): Boolean {
+    private fun isSpecialFolder(specialFolderId: FolderId?): Boolean {
         val folderId = specialFolderId ?: return false
         val currentFolder = currentFolder ?: return false
-        return currentFolder.databaseId == folderId
+        return currentFolder.folderId == folderId
     }
 
     private val isRemoteFolder: Boolean
@@ -2598,7 +2614,7 @@ class LegacyMessageListFragment :
         }
 
     fun onSearchRequested(query: String): Boolean {
-        val folderId = currentFolder?.databaseId
+        val folderId = currentFolder?.folderId
         return fragmentListener.startSearch(query, account?.id, folderId)
     }
 
@@ -2814,7 +2830,9 @@ class LegacyMessageListFragment :
 
     private fun markAllAsRead() {
         if (isMarkAllAsReadSupported) {
-            account?.id?.let { messagingController.markAllMessagesRead(it, currentFolder!!.databaseId) }
+            account?.id?.let {
+                messagingController.markAllMessagesRead(it, currentFolder!!.folderId)
+            }
         }
     }
 
@@ -2930,7 +2948,10 @@ class LegacyMessageListFragment :
 
             SwipeAction.Delete -> true
             SwipeAction.Move -> !isOutbox && messagingController.isMoveCapable(item.account.id)
-            SwipeAction.Spam -> !isOutbox && item.account.hasSpamFolder() && item.folderId != item.account.spamFolderId
+            SwipeAction.Spam -> {
+                !isOutbox && item.account.hasSpamFolder() &&
+                    item.folderId != item.account.spamFolderId
+            }
         }
     }
 
@@ -2985,7 +3006,7 @@ class LegacyMessageListFragment :
             }
         }
 
-        override fun remoteSearchStarted(folderId: Long) {
+        override fun remoteSearchStarted(folderId: FolderId) {
             handler.progress(true)
             if (!showsServerSearchInTitle) {
                 handler.updateFooter(getString(R.string.remote_search_sending_query))
@@ -2997,7 +3018,7 @@ class LegacyMessageListFragment :
         }
 
         override fun remoteSearchFinished(
-            folderId: Long,
+            folderId: FolderId,
             numResults: Int,
             maxResults: Int,
             extraResults: List<String>?,
@@ -3014,7 +3035,7 @@ class LegacyMessageListFragment :
             }
         }
 
-        override fun remoteSearchServerQueryComplete(folderId: Long, numResults: Int, maxResults: Int) {
+        override fun remoteSearchServerQueryComplete(folderId: FolderId, numResults: Int, maxResults: Int) {
             handler.progress(true)
             handler.post { updateSenderServerSearch(senderServerSearch.withFolderSearched(numResults)) }
 
@@ -3046,7 +3067,7 @@ class LegacyMessageListFragment :
             handler.refreshTitle()
         }
 
-        override fun synchronizeMailboxStarted(accountId: AccountId, folderId: Long) {
+        override fun synchronizeMailboxStarted(accountId: AccountId, folderId: FolderId) {
             if (updateForMe(accountId, folderId)) {
                 handler.progress(true)
                 handler.folderLoading(folderId, true)
@@ -3088,7 +3109,7 @@ class LegacyMessageListFragment :
             informUserOfStatus()
         }
 
-        override fun synchronizeMailboxProgress(accountId: AccountId, folderId: Long, completed: Int, total: Int) {
+        override fun synchronizeMailboxProgress(accountId: AccountId, folderId: FolderId, completed: Int, total: Int) {
             synchronized(lock) {
                 folderCompleted = completed
                 folderTotal = total
@@ -3097,14 +3118,14 @@ class LegacyMessageListFragment :
             informUserOfStatus()
         }
 
-        override fun synchronizeMailboxFinished(accountId: AccountId, folderId: Long) {
+        override fun synchronizeMailboxFinished(accountId: AccountId, folderId: FolderId) {
             if (updateForMe(accountId, folderId)) {
                 handler.progress(false)
                 handler.folderLoading(folderId, false)
             }
         }
 
-        override fun synchronizeMailboxFailed(accountId: AccountId, folderId: Long, message: String) {
+        override fun synchronizeMailboxFailed(accountId: AccountId, folderId: FolderId, message: String?) {
             if (updateForMe(accountId, folderId)) {
                 handler.progress(false)
                 handler.folderLoading(folderId, false)
@@ -3115,7 +3136,7 @@ class LegacyMessageListFragment :
             handler.progress(false)
         }
 
-        private fun updateForMe(accountId: AccountId?, folderId: Long): Boolean {
+        private fun updateForMe(accountId: AccountId?, folderId: FolderId): Boolean {
             if (accountId == null || accountId !in accountIds) return false
 
             val folderIds = localSearch.folderIds
@@ -3422,7 +3443,8 @@ class LegacyMessageListFragment :
         protected const val ARG_IS_THREAD_DISPLAY = "isThreadedDisplay"
         protected const val ARG_ACTIVE_MESSAGE = "activeMessage"
 
-        protected const val STATE_SELECTED_MESSAGES = "selectedMessages"
+        protected const val STATE_SELECTED_ACCOUNT_IDS = "selectedAccountIds"
+        protected const val STATE_SELECTED_MESSAGE_IDS = "selectedMessageIds"
         protected const val STATE_ACTIVE_MESSAGES = "activeMessages"
         protected const val STATE_ACTIVE_MESSAGE = "activeMessage"
         protected const val STATE_REMOTE_SEARCH_PERFORMED = "remoteSearchPerformed"

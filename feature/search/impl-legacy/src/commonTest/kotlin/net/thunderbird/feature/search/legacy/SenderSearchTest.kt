@@ -6,11 +6,14 @@ import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import assertk.assertions.isTrue
 import kotlin.test.Test
+import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
 import net.thunderbird.feature.search.legacy.sql.SqlWhereClause
 
-private const val TRASH_FOLDER_ID = 7L
-private const val SPAM_FOLDER_ID = 9L
+private val ACCOUNT_ID = AccountIdFactory.create()
+private val TRASH_FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 7L)
+private val SPAM_FOLDER_ID = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 9L)
 
 class SenderSearchTest {
     @Test

@@ -7,6 +7,9 @@ import com.fsck.k9.mail.Address
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import com.fsck.k9.mail.MessageImportance
+import net.thunderbird.feature.account.AccountId
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.message.MessageId
 
 data class MessageListItem(
     val account: LegacyAccount,
@@ -25,9 +28,9 @@ data class MessageListItem(
     val isForwarded: Boolean,
     val hasAttachments: Boolean,
     val uniqueId: Long,
-    val folderId: Long,
+    val folderId: FolderId,
     val messageUid: String,
-    val databaseId: Long,
+    val messageId: MessageId,
     val threadRoot: Long,
     @get:ColorInt
     val contactColor: Int,
@@ -60,4 +63,15 @@ data class MessageListItem(
 ) {
     val messageReference: MessageReference
         get() = MessageReference(account.id, folderId, messageUid)
+
+    val key: MessageListItemKey
+        get() = MessageListItemKey(account.id, messageId)
 }
+
+/**
+ * Identifies a message in a list that can show messages of several accounts.
+ *
+ * A [MessageId] alone is not enough: accounts that existed before message IDs carried an account key can share that
+ * key, and then their messages with the same legacy database ID have equal message IDs.
+ */
+data class MessageListItemKey(val accountId: AccountId, val messageId: MessageId)

@@ -6,12 +6,14 @@ import app.k9mail.legacy.message.extractors.PreviewResult.PreviewType
 import com.fsck.k9.contacts.ContactLetterBitmapCreator
 import com.fsck.k9.helper.MessageHelper
 import com.fsck.k9.ui.helper.DisplayAddressHelper
+import com.fsck.k9.ui.helper.toItemIdentifier
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.feature.blocklist.DomainBlocklist
 import net.thunderbird.feature.impersonation.ImpersonationChecker
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.plusaddress.PlusAddressLeakChecker
+import net.thunderbird.feature.mail.message.MessageId
 
 class MessageListItemMapper(
     private val messageHelper: MessageHelper,
@@ -31,7 +33,8 @@ class MessageListItemMapper(
         val isMessageEncrypted = previewResult.previewType == PreviewType.ENCRYPTED
         val previewText = if (previewResult.isPreviewTextAvailable) previewResult.previewText else ""
         val uniqueId = createUniqueId(account, message.id)
-        val showRecipients = DisplayAddressHelper.shouldShowRecipients(outboxFolderManager, account, message.folderId)
+        val folderId = message.folderId
+        val showRecipients = DisplayAddressHelper.shouldShowRecipients(outboxFolderManager, account, folderId)
         val displayAddress = if (showRecipients) toAddresses.firstOrNull() else fromAddresses.firstOrNull()
         val messageListSettings = messageListPreferencesManager.getConfig()
         val displayName = if (showRecipients) {
@@ -62,7 +65,7 @@ class MessageListItemMapper(
             message.isForwarded,
             message.hasAttachments,
             uniqueId,
-            message.folderId,
+            folderId,
             message.messageServerId,
             message.id,
             message.threadRoot,
@@ -85,7 +88,7 @@ class MessageListItemMapper(
         )
     }
 
-    private fun createUniqueId(account: LegacyAccount, messageId: Long): Long {
-        return ((account.accountNumber + 1).toLong() shl 52) + messageId
+    private fun createUniqueId(account: LegacyAccount, messageId: MessageId): Long {
+        return messageId.toItemIdentifier(account.accountNumber)
     }
 }

@@ -3,6 +3,7 @@ package com.fsck.k9.storage.migrations
 import android.database.sqlite.SQLiteDatabase
 import androidx.core.content.contentValuesOf
 import com.fsck.k9.mailstore.MigrationsHelper
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 
 /**
  * Migration to version 94.
@@ -19,6 +20,7 @@ internal class MigrationTo94(private val db: SQLiteDatabase, private val migrati
     fun enableSentFolderSync() {
         val sentFolderId = migrationsHelper.account.sentFolderId ?: return
 
-        db.update("folders", contentValuesOf("sync_enabled" to true), "id = ?", arrayOf(sentFolderId.toString()))
+        val legacySentFolderId = LegacyFolderIdFactory.toLegacyId(sentFolderId)
+        db.update("folders", contentValuesOf("sync_enabled" to true), "id = ?", arrayOf(legacySentFolderId.toString()))
     }
 }

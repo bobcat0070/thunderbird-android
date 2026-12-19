@@ -1,15 +1,27 @@
 package com.fsck.k9.activity
 
+import android.app.SearchManager
+import android.content.Intent
 import app.k9mail.legacy.message.controller.MessageReference
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isNotNull
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
+import assertk.assertions.prop
 import com.fsck.k9.activity.MessageHomeActivity.DisplayMode
+import com.fsck.k9.ui.messagelist.SavedSearch
+import com.fsck.k9.ui.messagelist.SearchFilters
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.mail.folder.FolderIdFactory
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
+import net.thunderbird.feature.search.legacy.LocalMessageSearch
+import net.thunderbird.feature.search.legacy.serialization.LocalMessageSearchSerializer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class MessageHomeActivityTest {
@@ -165,7 +177,62 @@ class MessageHomeActivityTest {
         assertThat(testSubject).isNull()
     }
 
+    @Test
+    fun `recreating the message list keeps the current search in a clean task`() {
+        // Arrange
+        val context = RuntimeEnvironment.getApplication()
+        val accountId = AccountIdFactory.create()
+        val folderId = FolderIdFactory.create()
+        val search = LocalMessageSearch().apply {
+            addAccountId(accountId)
+            addAllowedFolder(folderId)
+        }
+
+        // Act
+        MessageHomeActivity.recreateMessageList(context, search, noThreading = true)
+        val testSubject = shadowOf(context).nextStartedActivity
+
+        // Assert
+        val cleanTaskFlags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        assertThat(testSubject.flags and cleanTaskFlags).isEqualTo(cleanTaskFlags)
+        assertThat(testSubject.getBooleanExtra("no_threading", false)).isTrue()
+        assertThat(testSubject.getByteArrayExtra("search_bytes"))
+            .isNotNull()
+            .transform { LocalMessageSearchSerializer.deserialize(it) }
+            .given { restored ->
+                assertThat(restored).prop(LocalMessageSearch::folderIds).isEqualTo(listOf(folderId))
+                assertThat(restored).prop(LocalMessageSearch::accountIds).isEqualTo(setOf(accountId))
+            }
+    }
+
+    @Test
+    fun `a saved search should open limited to the folder it was saved in`() {
+        // Arrange
+        val context = RuntimeEnvironment.getApplication()
+        val savedSearch = SavedSearch(
+            id = "saved",
+            name = "Invoices",
+            query = "invoice",
+            accountId = ACCOUNT_ID.toString(),
+            folderId = 7L,
+            filters = SearchFilters(),
+        )
+
+        // Act
+        val testSubject = MessageHomeActivity.intentDisplaySavedSearch(context, savedSearch)
+
+        // Assert
+        // Read back as the search screen does: a folder it cannot read leaves the search open to the whole account.
+        assertThat(testSubject.getBundleExtra(SearchManager.APP_DATA)?.getString("com.fsck.k9.search_folder"))
+            .isEqualTo(LegacyFolderIdFactory.of(ACCOUNT_ID.value, 7L).toString())
+    }
+
     private companion object {
-        val MESSAGE_REFERENCE = MessageReference(AccountIdFactory.create(), folderId = 1L, uid = "uid")
+        val ACCOUNT_ID = AccountIdFactory.create()
+        val MESSAGE_REFERENCE = MessageReference(
+            ACCOUNT_ID,
+            folderId = LegacyFolderIdFactory.of(ACCOUNT_ID.value, 1L),
+            uid = "uid",
+        )
     }
 }

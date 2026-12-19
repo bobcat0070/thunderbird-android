@@ -14,6 +14,7 @@ import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.UnifiedAccountId
 import net.thunderbird.feature.mail.folder.FolderRole
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.PinnedFolder
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract.PinnedFolderRepository
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.DomainContract.UnifiedFolderRepository
@@ -97,11 +98,14 @@ internal class GetDisplayFoldersForAccount(
         val showAccountName = accountsById.size > 1
 
         return pins.mapNotNull { pin ->
-            val displayFolder = foldersByAccount[pin.accountUuid]?.firstOrNull { it.folder.id == pin.folderId }
+            val accountId = AccountIdFactory.of(pin.accountUuid)
+            // Pins keep the folder's legacy number, which is only unique within its account.
+            val pinnedFolderId = LegacyFolderIdFactory.of(accountId.value, pin.folderId)
+            val displayFolder = foldersByAccount[pin.accountUuid]?.firstOrNull { it.folder.id == pinnedFolderId }
                 ?: return@mapNotNull null
 
             PinnedDisplayFolder(
-                accountId = AccountIdFactory.of(pin.accountUuid),
+                accountId = accountId,
                 accountName = accountsById[pin.accountUuid]?.let { it.name ?: it.email }?.takeIf { showAccountName },
                 folder = displayFolder.folder,
                 unreadMessageCount = displayFolder.unreadMessageCount,

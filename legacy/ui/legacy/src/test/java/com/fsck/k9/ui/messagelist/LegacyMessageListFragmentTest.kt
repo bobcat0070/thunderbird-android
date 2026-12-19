@@ -28,6 +28,8 @@ import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.avatar.AvatarMonogramCreator
 import net.thunderbird.feature.blocklist.DomainBlocklist
 import net.thunderbird.feature.impersonation.ImpersonationChecker
+import net.thunderbird.feature.mail.folder.FolderId
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.message.classification.api.MessageClass
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider
 import net.thunderbird.feature.plusaddress.PlusAddressLeakChecker
@@ -126,7 +128,7 @@ class LegacyMessageListFragmentTest : K9RobolectricTest() {
         override fun openMessage(messageReference: MessageReference) = Unit
         override fun setMessageListTitle(title: String, subtitle: String?) = Unit
         override fun onCompose(accountId: AccountId?) = Unit
-        override fun startSearch(query: String, accountId: AccountId?, folderId: Long?) = false
+        override fun startSearch(query: String, accountId: AccountId?, folderId: FolderId?) = false
         override fun startSupportActionMode(callback: ActionMode.Callback): ActionMode? = null
         override fun goBack() = Unit
     }
@@ -159,6 +161,8 @@ class LegacyMessageListFragmentTest : K9RobolectricTest() {
     }
 
     private companion object {
-        val MESSAGE_REFERENCE = MessageReference(AccountIdFactory.create(), folderId = 1L, uid = "uid")
+        val MESSAGE_REFERENCE = AccountIdFactory.create().let { accountId ->
+            MessageReference(accountId, folderId = LegacyFolderIdFactory.of(accountId.value, 1L), uid = "uid")
+        }
     }
 }

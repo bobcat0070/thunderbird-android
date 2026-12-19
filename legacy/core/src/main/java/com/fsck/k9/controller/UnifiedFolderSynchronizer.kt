@@ -1,10 +1,9 @@
 package com.fsck.k9.controller
 
 import app.k9mail.legacy.message.controller.MessagingListener
-import com.fsck.k9.search.folderIdsFor
+import com.fsck.k9.search.unifiedFolderIdsFor
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.mail.folder.FolderRole
-import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 
 /**
@@ -18,8 +17,8 @@ class UnifiedFolderSynchronizer(
     private val folderSynchronizer: FolderSynchronizer,
 ) {
     fun synchronize(role: FolderRole, listener: MessagingListener?) {
-        for ((accountId, folderId) in accountManager.folderIdsFor(role, outboxFolderManager)) {
-            folderSynchronizer.synchronizeFolder(accountId, LegacyFolderIdFactory.of(folderId), listener)
+        for ((accountId, folderId) in accountManager.unifiedFolderIdsFor(role, outboxFolderManager)) {
+            folderSynchronizer.synchronizeFolder(accountId, folderId, listener)
             folderSynchronizer.sendPendingMessages(accountId, listener)
         }
     }

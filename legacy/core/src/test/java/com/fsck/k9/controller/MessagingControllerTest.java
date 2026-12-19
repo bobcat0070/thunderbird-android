@@ -45,13 +45,15 @@ import com.fsck.k9.mailstore.SendState;
 import com.fsck.k9.notification.NotificationController;
 import com.fsck.k9.notification.NotificationStrategy;
 import net.thunderbird.components.core.logging.Logger;
-import net.thunderbird.components.core.logging.testing.TestLogger;
 import net.thunderbird.components.core.outcome.Outcome;
 import net.thunderbird.feature.account.AccountId;
 import net.thunderbird.feature.account.AccountIdFactory;
+import net.thunderbird.feature.mail.folder.FolderId;
+import net.thunderbird.feature.mail.folder.FolderIdFactory;
+import net.thunderbird.feature.mail.message.MessageId;
+import net.thunderbird.feature.mail.message.MessageIdFactory;
 import net.thunderbird.feature.mail.message.list.LocalDeleteOperationDecider;
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager;
-import net.thunderbird.feature.mail.folder.api.OutboxFolderManagerKt;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
 import net.thunderbird.feature.notification.api.NotificationManager;
 import net.thunderbird.feature.notification.testing.fake.FakeInAppNotification;
@@ -76,7 +78,6 @@ import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.ArgumentMatchers.eq;
@@ -93,12 +94,17 @@ import static org.mockito.Mockito.when;
 
 @SuppressWarnings("unchecked")
 public class MessagingControllerTest extends K9RobolectricTest {
-    private static final long FOLDER_ID = 23;
+    private static final long FOLDER_ID_RAW = 23;
+    private static final FolderId FOLDER_ID = FolderIdFactory.INSTANCE.create();
     private static final String FOLDER_NAME = "Folder";
     private static final String SENDER_ADDRESS = "sender@example.com";
-    private static final long SENT_FOLDER_ID = 10;
-    private static final long ARCHIVE_FOLDER_ID = 24;
+    private static final long ARCHIVE_FOLDER_ID_RAW = 24;
+    private static final FolderId ARCHIVE_FOLDER_ID = FolderIdFactory.INSTANCE.create();
     private static final String ARCHIVE_FOLDER_NAME = "Archive";
+    private static final long SENT_FOLDER_ID_RAW = 10;
+    private static final FolderId SENT_FOLDER_ID = FolderIdFactory.INSTANCE.create();
+    private static final MessageId MESSAGE_TO_SEND_ID = MessageIdFactory.INSTANCE.create();
+    private static final MessageId CATEGORIZED_MESSAGE_ID = MessageIdFactory.INSTANCE.create();
     private static final int MAXIMUM_SMALL_MESSAGE_SIZE = 1000;
 
     private MessagingController controller;
@@ -213,9 +219,9 @@ public class MessagingControllerTest extends K9RobolectricTest {
         when(backend.getSupportsServerCategories()).thenReturn(true);
         List<String> categories = Arrays.asList("Red category", "Project X");
 
-        controller.setServerCategoriesSynchronous(accountId, FOLDER_ID, 42L, "uid1", categories);
+        controller.setServerCategoriesSynchronous(accountId, FOLDER_ID, CATEGORIZED_MESSAGE_ID, "uid1", categories);
 
-        verify(messageStore).setServerCategories(Collections.singletonList(42L), categories);
+        verify(messageStore).setServerCategories(Collections.singletonList(CATEGORIZED_MESSAGE_ID), categories);
     }
 
     @Test
@@ -225,7 +231,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
         when(backend.getSupportsServerCategories()).thenReturn(true);
         List<String> categories = Collections.singletonList("Red category");
 
-        controller.setServerCategoriesSynchronous(accountId, FOLDER_ID, 42L, "uid1", categories);
+        controller.setServerCategoriesSynchronous(accountId, FOLDER_ID, CATEGORIZED_MESSAGE_ID, "uid1", categories);
 
         ArgumentCaptor<PendingCommand> commandCaptor = ArgumentCaptor.forClass(PendingCommand.class);
         verify(localStore).addPendingCommand(commandCaptor.capture());
@@ -243,7 +249,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
         when(backend.getSupportsServerCategories()).thenReturn(false);
 
         controller.setServerCategoriesSynchronous(
-            accountId, FOLDER_ID, 42L, "uid1", Collections.singletonList("Red category"));
+            accountId, FOLDER_ID, CATEGORIZED_MESSAGE_ID, "uid1", Collections.singletonList("Red category"));
 
         verify(localStore, never()).addPendingCommand(any(PendingCommand.class));
     }
@@ -431,7 +437,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     @Test
     public void sendPendingMessagesSynchronous_shouldNotSendAMessageStillHeldForUndo() throws MessagingException {
         setupAccountWithMessageToSend();
-        undoSendHold.hold(accountId.toString(), 42L, () -> { });
+        undoSendHold.hold(accountId.toString(), MESSAGE_TO_SEND_ID, () -> { });
 
         controller.sendPendingMessagesSynchronous(accountId);
 
@@ -442,31 +448,30 @@ public class MessagingControllerTest extends K9RobolectricTest {
     public void undoSend_shouldReopenTheDraftUnderTheIdItHasOnceUploaded() throws MessagingException {
         // Saving the draft starts uploading it, and the upload swaps its temporary server ID for the real one.
         // Reopened under the temporary one, it would not be found.
-        long draftsFolderId = 30L;
-        long draftId = 99L;
+        FolderId draftsFolderId = FolderIdFactory.INSTANCE.create();
+        MessageId draftId = MessageIdFactory.INSTANCE.create();
         String[] draftServerId = { "K9LOCAL:draft" };
         account = LegacyAccountCopies.withDraftsFolderId(account, draftsFolderId);
         when(accountManager.findById(accountId)).thenReturn(account);
-        OutboxFolderManagerKt.getOutboxFolderIdSync(outboxFolderManager, accountId, true);
         ListenableMessageStore messageStore = mock(ListenableMessageStore.class);
         when(messageStoreManager.getMessageStore(accountId)).thenReturn(messageStore);
-        when(messageStore.getMessageServerId(42L)).thenReturn("localMessageToSend1");
+        when(messageStore.getMessageServerId(MESSAGE_TO_SEND_ID)).thenReturn("localMessageToSend1");
         when(messageStore.getMessageServerId(draftId)).thenAnswer(invocation -> draftServerId[0]);
-        when(messageStore.saveLocalMessage(eq(draftsFolderId), any(), nullable(Long.class))).thenReturn(draftId);
+        when(messageStore.saveLocalMessage(eq(draftsFolderId), any(), nullable(MessageId.class))).thenReturn(draftId);
         when(localFolder.getMessage("localMessageToSend1")).thenReturn(localMessageToSend1);
         when(backend.getSupportsUpload()).thenReturn(true);
         when(localStore.getPendingCommands()).thenAnswer(invocation -> {
             draftServerId[0] = "uploaded-draft";
             return emptyList();
         });
-        undoSendHold.hold(accountId.toString(), 42L, () -> { });
+        undoSendHold.hold(accountId.toString(), MESSAGE_TO_SEND_ID, () -> { });
 
         controller.addListener(listener);
 
-        MessageReference draft = controller.undoSend(accountId, 42L);
+        MessageReference draft = controller.undoSend(accountId, MESSAGE_TO_SEND_ID);
 
         assertEquals(new MessageReference(accountId, draftsFolderId, "uploaded-draft"), draft);
-        verify(listener).messageWithdrawnFromOutbox(accountId, 42L);
+        verify(listener).messageWithdrawnFromOutbox(accountId, MESSAGE_TO_SEND_ID);
     }
 
     @Test
@@ -496,7 +501,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
 
         InOrder ordering = inOrder(backend, listener);
         ordering.verify(backend).sendMessage(localMessageToSend1);
-        ordering.verify(listener).messageAcceptedByServer(accountId, 42L);
+        ordering.verify(listener).messageAcceptedByServer(accountId, MESSAGE_TO_SEND_ID);
     }
 
     @Test
@@ -507,7 +512,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
 
         controller.sendPendingMessagesSynchronous(accountId);
 
-        verify(listener, never()).messageAcceptedByServer(accountId, 42L);
+        verify(listener, never()).messageAcceptedByServer(accountId, MESSAGE_TO_SEND_ID);
     }
 
     @Test
@@ -574,16 +579,17 @@ public class MessagingControllerTest extends K9RobolectricTest {
         account = FakeLegacyAccount.create(accountId, SENT_FOLDER_ID, 0);
         when(accountManager.findById(accountId)).thenReturn(account);
         when(localStore.getFolder(SENT_FOLDER_ID)).thenReturn(sentFolder);
-        when(sentFolder.getDatabaseId()).thenReturn(SENT_FOLDER_ID);
+        when(sentFolder.getDatabaseId()).thenReturn(SENT_FOLDER_ID_RAW);
+        when(sentFolder.getFolderId()).thenReturn(SENT_FOLDER_ID);
         when(localFolder.exists()).thenReturn(true);
         when(localFolder.getMessages()).thenReturn(Collections.singletonList(localMessageToSend1));
         when(localMessageToSend1.getUid()).thenReturn("localMessageToSend1");
-        when(localMessageToSend1.getDatabaseId()).thenReturn(42L);
+        when(localMessageToSend1.getId()).thenReturn(MESSAGE_TO_SEND_ID);
         when(localMessageToSend1.getHeader(K9.IDENTITY_HEADER)).thenReturn(new String[]{});
 
         OutboxState outboxState = new OutboxState(SendState.READY, 0, null, 0);
         OutboxStateRepository outboxStateRepository = mock(OutboxStateRepository.class);
-        when(outboxStateRepository.getOutboxState(42L)).thenReturn(outboxState);
+        when(outboxStateRepository.getOutboxState(MESSAGE_TO_SEND_ID)).thenReturn(outboxState);
 
         when(localStore.getOutboxStateRepository()).thenReturn(outboxStateRepository);
         controller.addListener(listener);
@@ -639,7 +645,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     public void searchRemoteMessagesEverywhere_shouldSearchEveryFolderOfTheAccount() throws Exception {
         // The point of the feature: mail worth finding is rarely still in the folder the user is standing in.
         setupRemoteSearch();
-        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_NAME);
+        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_ID_RAW, ARCHIVE_FOLDER_NAME);
         when(localStore.getPersonalNamespaces(false)).thenReturn(Arrays.asList(localFolder, archive));
 
         controller.searchRemoteMessagesEverywhereSynchronous(Collections.<String>emptyList(), "query", reqFlags,
@@ -653,7 +659,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     public void searchRemoteMessagesEverywhere_shouldSkipFoldersThatOnlyExistOnTheDevice() throws Exception {
         // The Outbox has nothing for a server to search.
         setupRemoteSearch();
-        LocalFolder outbox = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_NAME);
+        LocalFolder outbox = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_ID_RAW, ARCHIVE_FOLDER_NAME);
         when(outbox.isLocalOnly()).thenReturn(true);
         when(localStore.getPersonalNamespaces(false)).thenReturn(Arrays.asList(localFolder, outbox));
 
@@ -668,7 +674,7 @@ public class MessagingControllerTest extends K9RobolectricTest {
     public void searchRemoteMessagesEverywhere_shouldKeepGoingAfterAFolderFails() throws Exception {
         // One folder the server refuses must not cost the user every other folder.
         setupRemoteSearch();
-        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_NAME);
+        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_ID_RAW, ARCHIVE_FOLDER_NAME);
         when(localStore.getPersonalNamespaces(false)).thenReturn(Arrays.asList(archive, localFolder));
         when(backend.search(eq(ARCHIVE_FOLDER_NAME), anyString(), nullable(Set.class), nullable(Set.class),
             anyBoolean())).thenThrow(new MessagingException("nope"));
@@ -777,21 +783,23 @@ public class MessagingControllerTest extends K9RobolectricTest {
     public void searchRemoteMessagesEverywhere_shouldReportStartAndFinishOnce() throws Exception {
         // The progress indicator is driven by these, so one per folder would leave it stuck on.
         setupRemoteSearch();
-        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_NAME);
+        LocalFolder archive = configureExtraFolder(ARCHIVE_FOLDER_ID, ARCHIVE_FOLDER_ID_RAW, ARCHIVE_FOLDER_NAME);
         when(localStore.getPersonalNamespaces(false)).thenReturn(Arrays.asList(localFolder, archive));
 
         controller.searchRemoteMessagesEverywhereSynchronous(Collections.<String>emptyList(), "query", reqFlags,
             forbiddenFlags, listener);
 
-        verify(listener, times(1)).remoteSearchStarted(anyLong());
-        verify(listener, times(1)).remoteSearchFinished(anyLong(), anyInt(), anyInt(),
+        verify(listener, times(1)).remoteSearchStarted(any(FolderId.class));
+        verify(listener, times(1)).remoteSearchFinished(any(FolderId.class), anyInt(), anyInt(),
             ArgumentMatchers.<String>anyList());
     }
 
-    private LocalFolder configureExtraFolder(long folderId, String serverId) throws MessagingException {
+    private LocalFolder configureExtraFolder(FolderId folderId, long databaseId, String serverId)
+        throws MessagingException {
         LocalFolder folder = mock(LocalFolder.class);
         when(folder.exists()).thenReturn(true);
-        when(folder.getDatabaseId()).thenReturn(folderId);
+        when(folder.getDatabaseId()).thenReturn(databaseId);
+        when(folder.getFolderId()).thenReturn(folderId);
         when(folder.getServerId()).thenReturn(serverId);
         when(folder.extractNewMessages(ArgumentMatchers.<String>anyList())).thenReturn(
             Collections.<String>emptyList());
@@ -804,7 +812,8 @@ public class MessagingControllerTest extends K9RobolectricTest {
         when(localStore.getFolder(FOLDER_NAME)).thenReturn(localFolder);
         when(localStore.getFolder(FOLDER_ID)).thenReturn(localFolder);
         when(localFolder.exists()).thenReturn(true);
-        when(localFolder.getDatabaseId()).thenReturn(FOLDER_ID);
+        when(localFolder.getDatabaseId()).thenReturn(FOLDER_ID_RAW);
+        when(localFolder.getFolderId()).thenReturn(FOLDER_ID);
         when(localFolder.getServerId()).thenReturn(FOLDER_NAME);
         when(localStore.getPersonalNamespaces(false)).thenReturn(Collections.singletonList(localFolder));
         when(localStoreProvider.getInstance(accountId)).thenReturn(localStore);

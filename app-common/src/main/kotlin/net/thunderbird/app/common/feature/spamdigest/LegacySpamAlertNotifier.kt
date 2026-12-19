@@ -20,6 +20,7 @@ import net.thunderbird.app.common.account.getByUuid
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
+import net.thunderbird.feature.mail.folder.LegacyFolderIdFactory
 import net.thunderbird.feature.spamdigest.SpamAlertNotifier
 import net.thunderbird.feature.spamdigest.SpamMessage
 
@@ -67,7 +68,7 @@ internal class LegacySpamAlertNotifier(
         val text = context.getString(R.string.spam_alert_text, sender, subject)
 
         val pendingIntent = actionCreator.createViewMessagePendingIntent(
-            MessageReference(account.id, folderId, messageServerId),
+            MessageReference(account.id, LegacyFolderIdFactory.of(account.id.value, folderId), messageServerId),
         )
 
         val publicVersion = createNotificationBuilder(account)
